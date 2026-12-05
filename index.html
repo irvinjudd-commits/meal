@@ -1,0 +1,2311 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>消防局伙食登記</title>
+<!-- 手機 App（PWA）設定：放上 GitHub Pages 等網站時生效；喺 Google Apps Script 入面會自動略過 -->
+<meta name="theme-color" content="#c62828">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="伙食登記">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<script src="config.js"></script>
+<style>
+  :root{--red:#c62828;--red-d:#8e0000;--green:#2e7d32;--grey:#757575;--bg:#f4f4f6;--card:#fff;--text:#222;--muted:#777}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;font-family:-apple-system,"PingFang HK","Microsoft JhengHei","Noto Sans CJK TC",sans-serif;background:var(--bg);color:var(--text);font-size:16px}
+  header{background:linear-gradient(135deg,var(--red),var(--red-d));color:#fff;padding:14px 16px 12px;position:sticky;top:0;z-index:5;box-shadow:0 2px 8px rgba(0,0,0,.2)}
+  header.withtabs{padding-bottom:0}
+  .hrow{display:flex;align-items:center;gap:10px}
+  .hrow>div{flex:1;min-width:0}
+  header h1{margin:0;font-size:19px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .hsub{font-size:13px;opacity:.9;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .hbtn{border:1px solid rgba(255,255,255,.6);background:transparent;color:#fff;border-radius:16px;padding:6px 12px;font-size:13px;cursor:pointer;flex:none}
+  .tabs{display:flex;gap:4px;margin-top:12px}
+  .tab{flex:1;border:0;background:rgba(255,255,255,.15);color:#fff;padding:11px 4px;font-size:15px;border-radius:10px 10px 0 0;cursor:pointer}
+  .tab.on{background:var(--bg);color:var(--red);font-weight:700}
+  main{max-width:560px;margin:0 auto;padding:16px}
+  .demo{background:#fff3cd;color:#7a5b00;padding:8px 12px;border-radius:8px;font-size:13px;margin-bottom:12px}
+  .card{background:var(--card);border-radius:14px;padding:16px;margin-bottom:14px;box-shadow:0 1px 4px rgba(0,0,0,.08)}
+  .card h3{margin:0 0 12px;font-size:17px}
+  .center{text-align:center}
+  .hero .big{font-size:48px}
+  .hero h2{margin:6px 0}
+  .hero p{margin:0;color:var(--muted);font-size:14px}
+  label.lbl,.lbl{display:block;font-size:14px;color:var(--muted);margin-bottom:6px}
+  .f{margin-bottom:12px}
+  select,input,textarea{box-sizing:border-box;max-width:100%}
+  select,input{width:100%;font-size:17px;padding:11px 12px;border:1px solid #ccc;border-radius:10px;background:#fff;color:var(--text);font-family:inherit}
+  input:focus,select:focus{outline:2px solid #ef9a9a;border-color:var(--red)}
+  .mt{margin-top:8px}
+  .gap{height:10px}
+  .preview{background:#fafafa;border:1px dashed #ccc;border-radius:10px;padding:10px 12px;font-size:14px;color:var(--muted);margin-bottom:12px;word-break:break-all}
+  .preview b{color:var(--text);font-size:16px}
+  .seg{display:flex;background:#e6e6ea;border-radius:10px;padding:3px}
+  .seg button{flex:1;border:0;background:transparent;padding:10px 4px;font-size:15px;border-radius:8px;cursor:pointer;color:#444}
+  .seg button.on{background:#fff;color:var(--red);font-weight:700;box-shadow:0 1px 3px rgba(0,0,0,.15)}
+  .datecard{padding:10px}
+  .canteen{background:#fff8e1;border:1px solid #ffe082;border-radius:12px;padding:10px 14px;margin-bottom:14px;font-size:15px;line-height:1.5;word-break:break-all}
+  .canteen.unset{background:#ffebee;border-color:#ffcdd2}
+  .canteen .me{color:var(--red);font-weight:700}
+  .muted{color:var(--muted);font-size:13px}
+  .meal-h{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:12px}
+  .meal-h b{font-size:22px}
+  .meal-h span{font-size:13px;color:var(--muted)}
+  .choice{display:flex;gap:10px}
+  .choice button{flex:1;padding:18px 0;font-size:22px;font-weight:700;border-radius:12px;border:2px solid #ddd;background:#fafafa;color:#555;cursor:pointer}
+  .choice button.eat.on{background:var(--green);border-color:var(--green);color:#fff}
+  .choice button.no.on{background:var(--grey);border-color:var(--grey);color:#fff}
+  .choice button:disabled{opacity:.45;cursor:not-allowed}
+  .status{margin-top:10px;font-size:14px;color:var(--muted);min-height:20px}
+  .status.warn{color:var(--red)}
+  .btn{display:block;width:100%;padding:14px;font-size:17px;border:0;border-radius:10px;background:var(--red);color:#fff;font-weight:700;cursor:pointer;text-align:center;text-decoration:none;font-family:inherit}
+  .btn.sec{background:#fff;color:var(--red);border:2px solid var(--red)}
+  .btn.wa{background:#25d366}
+  .btn+.btn{margin-top:10px}
+  .row{display:flex;gap:10px}
+  .row>*{flex:1;min-width:0}
+  input[type=time]{-webkit-appearance:none;appearance:none;min-width:0;max-width:100%;box-sizing:border-box;display:block;min-height:46px}
+  .row .btn+.btn{margin-top:0}
+  .link{display:block;margin:4px auto 14px;border:0;background:none;color:var(--muted);font-size:15px;cursor:pointer;padding:8px;font-family:inherit}
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
+  .stat{background:#fff;border-radius:14px;padding:12px 6px;text-align:center;box-shadow:0 1px 4px rgba(0,0,0,.08)}
+  .stat .n{font-size:34px;font-weight:800;line-height:1.1}
+  .stat .t{font-size:13px;color:var(--muted)}
+  .stat.l .n{color:var(--green)} .stat.d .n{color:#1565c0} .stat.u .n{color:var(--red)}
+  table{width:100%;border-collapse:collapse}
+  th,td{padding:9px 4px;border-bottom:1px solid #eee;text-align:center;vertical-align:middle}
+  th{font-size:13px;color:var(--muted);font-weight:500}
+  td:first-child,th:first-child{text-align:left}
+  .nm{font-weight:700}
+  .rk{font-size:12px;color:var(--muted)}
+  .pill{display:inline-block;min-width:56px;padding:5px 8px;border-radius:20px;font-size:14px;user-select:none}
+  .pill.click{cursor:pointer;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}
+  .pill.eat{background:#e8f5e9;color:var(--green);font-weight:700}
+  .pill.no{background:#eee;color:#666}
+  .pill.none{background:#ffebee;color:var(--red)}
+  .hint{font-size:12px;color:var(--muted);margin-top:8px;line-height:1.5}
+  .code{font-size:38px;font-weight:800;letter-spacing:6px;color:var(--red);margin:6px 0 2px;font-family:ui-monospace,Menlo,Consolas,monospace}
+  .gname{font-size:22px;font-weight:800;margin:2px 0}
+  .gitem{display:flex;align-items:center;gap:8px;padding:12px 0;border-bottom:1px solid #eee;cursor:pointer}
+  .gitem:last-child{border-bottom:0}
+  .gitem>div{flex:1;min-width:0}
+  .gitem small{display:block;color:var(--muted);font-size:13px;margin-top:2px;word-break:break-all}
+  .x{border:1px solid #ddd;background:#fff;color:#999;border-radius:16px;padding:5px 10px;font-size:13px;cursor:pointer;flex:none}
+  .mrow{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid #eee;font-size:15px;word-break:break-all}
+  .mrow:last-child{border-bottom:0}
+  .tag{background:#fff3cd;color:#7a5b00;border-radius:8px;padding:1px 6px;font-size:12px}
+  .qtitle{font-size:17px;font-weight:700;margin:0 2px 10px}
+  .cook{border:2px solid #ffcc80}
+  .cook-h{font-weight:800;font-size:17px;margin-bottom:8px}
+  .cook-n{display:flex;gap:10px;margin-bottom:6px}
+  .cook-n>div{flex:1;text-align:center;background:#fff8e1;border-radius:12px;padding:8px 0}
+  .cook-n span{display:block;font-size:46px;font-weight:900;line-height:1.05;color:#e65100}
+  .cook-n small{font-size:15px;color:#6d4c41;font-weight:700}
+  .cook .unans{text-align:center;font-size:14px;color:var(--red);margin:4px 0 12px;min-height:18px}
+  textarea{width:100%;font-size:16px;padding:10px 12px;border:1px solid #ccc;border-radius:10px;font-family:inherit;resize:vertical}
+  .btn.danger{background:#b71c1c;box-shadow:0 3px 0 #7f0000}
+  .stripe{height:10px;background:repeating-linear-gradient(45deg,#ffc400 0 14px,#212121 14px 28px)}
+  .alertbar{background:#b71c1c;color:#fff;border-radius:12px;margin-bottom:14px;overflow:hidden;box-shadow:0 2px 8px rgba(183,28,28,.4)}
+  .alertbar .in{padding:10px 14px}
+  .alertbar .ab-t{font-weight:800;font-size:17px}
+  .alertbar .ab-m{font-size:15px;margin-top:4px;line-height:1.5;white-space:pre-wrap}
+  .alertbar .ab-f{font-size:12px;opacity:.85;margin-top:6px}
+  .alertbar.unack{animation:pulse 1s infinite}
+  @keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(183,28,28,.7)}50%{box-shadow:0 0 0 8px rgba(183,28,28,0)}}
+  .modal{position:fixed;inset:0;background:rgba(60,0,0,.75);z-index:50;display:flex;align-items:center;justify-content:center;padding:20px}
+  .mbox{background:#fff;border-radius:16px;overflow:hidden;width:100%;max-width:420px;border:4px solid #b71c1c;animation:shake .5s 2}
+  @keyframes shake{0%,100%{transform:translateX(0)}20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+  .mhead{background:#b71c1c;color:#fff;text-align:center;font-size:26px;font-weight:900;padding:12px;letter-spacing:4px;animation:flash 1s infinite}
+  @keyframes flash{50%{background:#ff1744}}
+  .mbody{padding:18px;text-align:center}
+  .mtype{font-size:22px;font-weight:800;color:#b71c1c;margin-bottom:8px}
+  .mmsg{font-size:17px;line-height:1.6;white-space:pre-wrap;margin-bottom:10px}
+  .mby{font-size:13px;color:var(--muted);margin-bottom:16px}
+  .alact{background:#ffebee;border:1px solid #ffcdd2;border-radius:12px;padding:12px;margin-bottom:12px;font-size:15px;line-height:1.6}
+  .alact .pending{color:var(--red);font-size:14px;word-break:break-all}
+  .hidden{display:none!important}
+  #toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%) translateY(20px);background:rgba(30,30,30,.92);color:#fff;padding:12px 22px;border-radius:24px;font-size:15px;opacity:0;transition:.25s;pointer-events:none;z-index:99;width:max-content;max-width:88vw;box-sizing:border-box;text-align:center;line-height:1.5}
+  #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  .loading{opacity:.5;pointer-events:none}
+  /* ---- 戶口／飲品 ---- */
+  .pos{color:var(--green)} .neg{color:var(--red)} .zero{color:var(--grey)}
+  #tuCard{scroll-margin-top:130px}
+  .balcard{text-align:center}
+  .balcard .bl{font-size:14px;color:var(--muted)}
+  .balcard .bv{font-size:46px;font-weight:900;line-height:1.15;margin:4px 0 2px;letter-spacing:.5px}
+  .balcard .bw{display:inline-block;margin-top:6px;background:#ffebee;color:var(--red);border-radius:8px;padding:4px 10px;font-size:14px;font-weight:700}
+  .balmini{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#fff;border-radius:12px;padding:11px 14px;margin-bottom:14px;box-shadow:0 1px 4px rgba(0,0,0,.08);cursor:pointer;font-size:15px}
+  .balmini b{font-size:21px;font-weight:900}
+  .balmini .go{color:var(--muted);font-size:13px;white-space:nowrap}
+  .balmini.neg-bg{background:#fff5f5;box-shadow:inset 0 0 0 1px #ffcdd2}
+  .tx{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid #eee}
+  .tx:last-child{border-bottom:0}
+  .tx>div:first-child{flex:1;min-width:0}
+  .tx>div:last-child{text-align:right;flex:none}
+  .tx .tn{font-size:15px;word-break:break-all;line-height:1.4}
+  .tx .tm{font-size:12px;color:var(--muted);margin-top:3px;word-break:break-all}
+  .tx .ta{font-weight:800;font-size:16px;white-space:nowrap}
+  .tx .x{margin-top:6px}
+  .tx.rev .tn,.tx.rev .ta{text-decoration:line-through;opacity:.45}
+  .more{display:block;width:100%;border:0;background:#f5f5f7;color:var(--muted);border-radius:10px;padding:10px;margin-top:8px;font-size:14px;cursor:pointer;font-family:inherit}
+  .accsum{display:flex;gap:10px;margin-bottom:10px}
+  .accsum>div{flex:1;background:#f7f7f9;border-radius:12px;padding:8px 4px;text-align:center}
+  .accsum b{display:block;font-size:20px;font-weight:900}
+  .accsum small{font-size:12px;color:var(--muted)}
+  .brow{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 2px;border-bottom:1px solid #eee;font-size:15px;cursor:pointer}
+  .brow:last-child{border-bottom:0}
+  .brow span{min-width:0;word-break:break-all}
+  .brow b{white-space:nowrap;font-size:17px}
+  .dgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
+  .dbtn{border:2px solid #e3e3e8;background:#fff;border-radius:14px;padding:14px 8px 12px;text-align:center;cursor:pointer;font-family:inherit;color:var(--text)}
+  .dbtn:active{background:#fff3e0;border-color:#ffb74d}
+  .dbtn .di{font-size:28px;line-height:1}
+  .dbtn .dn{font-size:18px;font-weight:800;margin-top:4px;word-break:break-all}
+  .dbtn .dp{font-size:16px;color:var(--red);font-weight:800;margin-top:2px}
+  .dbtn .ds{font-size:12px;color:var(--muted);margin-top:4px}
+  .dbtn.out{opacity:.55;border-style:dashed}
+  .mrow input.qty{width:86px;flex:none;text-align:center;padding:9px 6px}
+  .drow{display:flex;gap:8px;align-items:center;margin-bottom:8px}
+  .drow input{padding:9px 10px;font-size:16px}
+  .drow input.dname{flex:1;min-width:0}
+  .drow input.dprice{width:84px;flex:none}
+  .drow .x{min-width:66px}
+  .x.off{background:#eee;color:#888}
+  .x.live{color:var(--green);border-color:#a5d6a7;background:#f1f8e9}
+  .x.undo{color:var(--red);border-color:#ffcdd2}
+  .stk td,.stk th{font-size:14px;padding:8px 3px}
+  .qrbox{text-align:center}
+  .qrbox img{width:240px;max-width:100%;image-rendering:pixelated;border:1px solid #eee;border-radius:8px}
+  .qrcap{font-weight:800;margin:6px 0 10px}
+  #printArea{display:none}
+  @media print{
+    body.print-qr>*:not(#printArea){display:none!important}
+    body.print-qr #printArea{display:block!important;text-align:center;padding-top:24px;font-family:inherit}
+    #printArea h1{font-size:34px;margin:0 0 6px}
+    #printArea h2{font-size:22px;margin:0 0 18px;font-weight:600}
+    #printArea img{width:72%;max-width:440px;image-rendering:pixelated}
+    #printArea p{font-size:18px;line-height:1.6;margin:16px 0 0}
+  }
+  /* 手機 App：避開 iPhone 瀏海／底部橫條 */
+  header{padding-top:calc(14px + env(safe-area-inset-top))}
+  body{padding-bottom:env(safe-area-inset-bottom)}
+  .instbar{display:flex;align-items:center;gap:10px;margin:10px 12px 0;padding:10px 12px;border-radius:12px;background:#fff3e0;border:1px solid #ffcc80;font-size:14px;line-height:1.45}
+  .instbar.hidden{display:none}
+  .instbar img{width:40px;height:40px;border-radius:9px;flex:none}
+  .instbar .ibtx{flex:1;min-width:0;display:block}
+  .instbar button{flex:none;border:0;border-radius:9px;padding:9px 12px;font-size:14px;font-weight:700;background:var(--red);color:#fff}
+  .instbar .x{background:none;color:#999;padding:6px;font-size:18px;font-weight:400}
+</style>
+</head>
+<body>
+<header id="hdr">
+  <div class="hrow">
+    <div><h1 id="hTitle">🚒 伙食登記</h1><div id="hSub" class="hsub"></div></div>
+    <button id="switchBtn" class="hbtn hidden">⇄ 切換</button>
+  </div>
+  <div class="tabs hidden" id="tabs">
+    <button class="tab on" data-tab="me">報飯</button>
+    <button class="tab" data-tab="sum">總覽</button>
+    <button class="tab" data-tab="acc">戶口</button>
+    <button class="tab" data-tab="drink">飲品</button>
+    <button class="tab" data-tab="mgr">管理</button>
+  </div>
+</header>
+
+<main id="app">
+  <div id="demo" class="demo hidden">示範模式：資料只會儲存在呢部手機／瀏覽器。正式使用請按《安裝說明》放上 Google。</div>
+
+  <div id="installBar" class="instbar hidden"></div>
+
+  <section id="v-loading" class="view"><div class="card center muted">載入中…</div></section>
+
+  <!-- 歡迎頁 -->
+  <section id="v-welcome" class="view hidden">
+    <div class="card center hero">
+      <div class="big">🍚</div>
+      <h2>消防局伙食登記</h2>
+      <p>每日撳一下，Canteen 負責人即時知道幾多人食飯</p>
+    </div>
+    <div id="myGroups"></div>
+    <div class="card">
+      <h3>加入群組</h3>
+      <input id="joinCode" placeholder="輸入 6 位群組編號" maxlength="8" autocapitalize="characters" autocomplete="off">
+      <div class="gap"></div>
+      <button class="btn" id="joinCodeBtn">下一步</button>
+      <div class="hint">一般同事撳負責人喺 WhatsApp 發出嘅連結，就可以直接加入，唔使輸入編號。</div>
+    </div>
+    <div class="card">
+      <h3>我係負責人</h3>
+      <button class="btn sec" id="toCreate">➕ 建立新群組</button>
+    </div>
+  </section>
+
+  <!-- 加入群組 -->
+  <section id="v-join" class="view hidden">
+    <div class="card center">
+      <div class="lbl">你正在加入</div>
+      <div class="gname" id="joinName"></div>
+      <div class="muted" id="joinCodeShow"></div>
+    </div>
+    <div class="card">
+      <h3>登記你的資料</h3>
+      <div data-person="j"></div>
+      <button class="btn" id="joinBtn">✅ 確認加入</button>
+      <div class="hint">資料會記住喺呢部手機，下次打開會自動登入。</div>
+    </div>
+    <button class="link" id="joinBack">← 返回</button>
+  </section>
+
+  <!-- 建立群組 -->
+  <section id="v-create" class="view hidden">
+    <div class="card">
+      <h3>① 群組資料</h3>
+      <div class="f"><label class="lbl">消防局</label><input id="cStation" placeholder="例如：沙田消防局"></div>
+      <div class="f"><label class="lbl">隊別</label><input id="cTeam" list="teamList" placeholder="例如：A更">
+        <datalist id="teamList"><option value="A更"><option value="B更"><option value="C更"><option value="D更"></datalist></div>
+    </div>
+    <div class="card">
+      <h3>② 你的資料</h3>
+      <div data-person="c"></div>
+    </div>
+    <div class="card">
+      <h3>③ 今日 Canteen 負責人</h3>
+      <div class="seg" id="cantSeg"><button class="on" data-me="1">我自己</button><button data-me="0">其他同事</button></div>
+      <div id="cantBox" class="hidden" style="margin-top:12px"><div data-person="k"></div></div>
+    </div>
+    <div class="card">
+      <h3>④ 登記截止時間</h3>
+      <div class="row">
+        <div><label class="lbl">午餐</label><input id="cLunch" type="time" value="10:00"></div>
+        <div><label class="lbl">晚餐</label><input id="cDinner" type="time" value="15:00"></div>
+      </div>
+      <div class="hint">過咗截止時間，同事就唔可以自己更改（Canteen 負責人仍可代改）。清空即不設截止。</div>
+    </div>
+    <div class="card">
+      <h3>⑤ 群組管理密碼</h3>
+      <input id="cPin" type="password" inputmode="numeric" maxlength="8" placeholder="4–8 位數字">
+      <div class="hint">Canteen 負責人唔使密碼。密碼用嚟喺其他手機管理群組，例如負責人換咗手機、或者需要代設定 Canteen 負責人。</div>
+    </div>
+    <button class="btn" id="createBtn">建立群組</button>
+    <button class="link" data-back>← 返回</button>
+  </section>
+
+  <!-- 建立完成 -->
+  <section id="v-created" class="view hidden">
+    <div class="card center">
+      <div style="font-size:44px">✅</div>
+      <div class="gname" id="crName"></div>
+      <div class="lbl" style="margin-top:10px">群組編號</div>
+      <div class="code" id="crCode"></div>
+      <div class="hint">將邀請連結發去 WhatsApp 群組，同事撳一下就可以加入。</div>
+    </div>
+    <div class="card">
+      <a class="btn wa" id="crWa" target="_blank" rel="noopener">📤 分享到 WhatsApp</a>
+      <button class="btn sec" id="crCopy">📋 複製邀請連結</button>
+    </div>
+    <button class="btn" id="crEnter">進入群組 →</button>
+  </section>
+
+  <!-- 群組主頁 -->
+  <section id="v-main" class="view hidden">
+    <div class="card datecard" id="dateCard"><div class="seg" id="dateSeg"></div></div>
+    <div class="alertbar hidden" id="alertBar"></div>
+    <div class="canteen" id="canteenBar"></div>
+
+    <div id="t-me">
+      <div class="balmini" id="balMini" data-goacc></div>
+      <div id="meals"></div>
+      <button class="link" id="editMe">✏️ 修改我的資料</button>
+    </div>
+
+    <div id="t-sum" class="hidden">
+      <div class="card cook">
+        <div class="cook-h">🍳 報告廚司人數</div>
+        <div class="cook-n">
+          <div><span id="sL">0</span><small>午餐</small></div>
+          <div><span id="sD">0</span><small>晚餐</small></div>
+        </div>
+        <div class="unans" id="sU"></div>
+        <button class="btn" id="cookBtn">📋 複製人數（畀廚司）</button>
+        <div class="row" style="margin-top:10px">
+          <button class="btn sec" id="copyBtn">📋 詳細名單</button>
+          <button class="btn sec" id="refreshBtn">🔄 更新</button>
+        </div>
+      </div>
+      <div class="card">
+        <table>
+          <thead><tr><th>人員</th><th>午餐報飯</th><th>晚餐報飯</th></tr></thead>
+          <tbody id="tbody"></tbody>
+        </table>
+        <div class="hint" id="sumHint"></div>
+      </div>
+    </div>
+
+    <div id="t-acc" class="hidden">
+      <div class="card balcard">
+        <div class="bl">💳 我嘅 Canteen 戶口結餘</div>
+        <div class="bv zero" id="aBal">$0</div>
+        <div id="aWarn"></div>
+        <div class="hint" id="aInfo"></div>
+      </div>
+
+      <div class="card">
+        <h3>🔁 同事之間轉賬</h3>
+        <div class="seg" id="tfSeg">
+          <button class="on" data-mode="collect">對方欠我（收數）</button>
+          <button data-mode="pay">我畀對方</button>
+        </div>
+        <div class="gap"></div>
+        <div class="f"><label class="lbl">同事</label><select id="tfWho"></select></div>
+        <div class="f"><label class="lbl">金額（$）</label><input id="tfAmt" inputmode="decimal" placeholder="例如：35" autocomplete="off"></div>
+        <div class="f"><label class="lbl">原因（必須填寫）</label><input id="tfWhy" maxlength="60" placeholder="例如：代買外賣、夾錢買生果" autocomplete="off"></div>
+        <div class="preview" id="tfPrev"></div>
+        <button class="btn" id="tfBtn">確認收數</button>
+        <div class="hint">轉賬會即時加減雙方戶口，雙方都睇到記錄同原因。做錯咗 10 分鐘內可以喺「我的記錄」撳「撤銷」，之後請搵 Canteen 負責人。</div>
+      </div>
+
+      <div class="card">
+        <h3>📒 我的記錄</h3>
+        <div id="aHist"></div>
+      </div>
+      <div class="hint center" id="aNotMgr" style="margin:-4px 8px 14px">Canteen 負責人喺呢頁會見到全隊結餘，可以追數同幫同事增值。</div>
+
+      <div id="accMgr" class="hidden">
+        <div class="card">
+          <h3>👥 全隊結餘（負責人）</h3>
+          <div class="accsum" id="amSum"></div>
+          <div id="amList"></div>
+          <div class="hint">撳同事名可以直接幫佢增值。紅色 = 欠款。</div>
+          <div class="gap"></div>
+          <a class="btn wa" id="amWa" target="_blank" rel="noopener">📤 WhatsApp 追數</a>
+          <button class="btn sec" id="amCopy">📋 複製追數名單</button>
+        </div>
+
+        <div class="card" id="tuCard">
+          <h3>➕ 增值／調整</h3>
+          <div class="seg" id="tuSeg">
+            <button class="on" data-k="topup">💵 收錢增值</button>
+            <button data-k="adjust">🛠️ 調整</button>
+          </div>
+          <div class="gap"></div>
+          <div class="f"><label class="lbl">同事</label><select id="tuWho"></select></div>
+          <div class="f hidden" id="tuSignBox"><div class="seg" id="tuSign">
+            <button class="on" data-s="1">➕ 加錢</button><button data-s="-1">➖ 扣錢</button>
+          </div></div>
+          <div class="f"><label class="lbl">金額（$）</label><input id="tuAmt" inputmode="decimal" placeholder="例如：200" autocomplete="off"></div>
+          <div class="f"><label class="lbl" id="tuNoteLbl">備註（可留空）</label><input id="tuNote" maxlength="60" placeholder="例如：現金" autocomplete="off"></div>
+          <div class="preview" id="tuPrev"></div>
+          <button class="btn" id="tuBtn">確認增值</button>
+          <div class="hint">「收錢增值」：同事畀咗現金你，就喺度幫佢加錢。「調整」：更正錯誤（例如之前日子報錯飯），要寫原因。</div>
+        </div>
+
+        <div class="card">
+          <h3>🧾 全隊最近記錄</h3>
+          <div id="amRecent"></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="t-drink" class="hidden">
+      <div class="balmini" id="dBal" data-goacc></div>
+      <div class="card">
+        <h3>🥤 攞飲品</h3>
+        <div class="dgrid" id="dGrid"></div>
+        <div class="hint">撳一下就會記錄，同埋喺你戶口扣錢。攞錯咗 10 分鐘內可以喺下面撤銷。</div>
+      </div>
+      <div class="card">
+        <h3>🧾 我今日攞咗</h3>
+        <div id="dMine"></div>
+      </div>
+
+      <div id="drinkMgr" class="hidden">
+        <div class="card">
+          <h3>🧊 朝早點數（負責人）</h3>
+          <div class="muted">數一數雪櫃而家每款有幾多支，填入數字（冇變嘅可以留空）。</div>
+          <div id="stkList"></div>
+          <div class="gap"></div>
+          <button class="btn" id="stkBtn">✅ 儲存點數</button>
+        </div>
+        <div class="card">
+          <h3>📊 雪櫃存貨及今日記錄</h3>
+          <table class="stk"><thead><tr><th>飲品</th><th>點數</th><th>之後攞咗</th><th>剩餘</th></tr></thead><tbody id="dStat"></tbody></table>
+          <div class="gap"></div>
+          <div class="lbl">今日邊個攞咗</div>
+          <div id="dLog"></div>
+          <div class="gap"></div>
+          <button class="btn sec" id="dCopy">📋 複製今日記錄</button>
+        </div>
+        <div class="card">
+          <h3>🥤 飲品清單及價錢</h3>
+          <div class="drow muted" style="font-size:13px;margin-bottom:4px"><span style="flex:1">名稱</span><span style="width:84px">價錢 $</span><span style="width:66px;text-align:center">狀態</span></div>
+          <div id="dEdit"></div>
+          <button class="btn sec" id="dAdd">➕ 新增飲品</button>
+          <button class="btn" id="dSave">💾 儲存清單</button>
+          <div class="hint">唔再賣嘅飲品撳「上架中」轉做「已下架」，同事就唔會見到。價錢可以係 0（免費）。</div>
+        </div>
+        <div class="card qrbox">
+          <h3>🔳 雪櫃二維碼</h3>
+          <div id="qrWrap"></div>
+          <div class="qrcap" id="qrCap"></div>
+          <button class="btn sec" id="qrPrint">🖨️ 列印二維碼</button>
+          <div class="hint" style="text-align:left">印出嚟貼喺雪櫃門。同事用手機相機掃描，就會直接打開「飲品」頁（第一次用要填資料加入群組）。亦可以長按圖片儲存，或者截圖再印。</div>
+        </div>
+      </div>
+    </div>
+
+    <div id="t-mgr" class="hidden">
+      <div id="mgrLock" class="card">
+        <h3>🔒 管理功能</h3>
+        <p class="muted" style="margin-top:0">只有呢日嘅 Canteen 負責人可以直接管理。其他同事如需管理，請輸入群組管理密碼。</p>
+        <input id="pin" type="password" inputmode="numeric" placeholder="管理密碼">
+        <div class="gap"></div>
+        <button class="btn" id="pinBtn">解鎖</button>
+      </div>
+      <div id="mgrBox" class="hidden">
+        <div class="card" style="padding:0;overflow:hidden">
+          <div class="stripe"></div>
+          <div style="padding:16px">
+            <h3>🚨 發出警告 <span class="muted" id="alDate" style="font-size:14px;font-weight:600"></span></h3>
+            <div id="alStatus"></div>
+            <div id="alForm">
+              <label class="lbl">類型</label>
+              <select id="alType">
+                <option>今日頂更廚司</option>
+                <option>開飯時間更改</option>
+                <option>其他</option>
+              </select>
+              <div class="gap"></div>
+              <label class="lbl">內容</label>
+              <textarea id="alMsg" rows="3" maxlength="300"></textarea>
+              <div class="gap"></div>
+              <button class="btn danger" id="alSend">🚨 向全體當值人員發出警告</button>
+            </div>
+            <div class="hint">發出後，同事打開 App 會即時彈出警告（手機會震動），要撳「我已知悉」先可以關閉；App 開住時每分鐘自動檢查一次。你可以喺度睇到邊個未確認。</div>
+          </div>
+        </div>
+        <div class="card">
+          <h3>👨‍🍳 設定 Canteen 負責人</h3>
+          <div class="lbl" id="mgrDateLbl"></div>
+          <select id="mCant"></select>
+          <div id="mManual" class="hidden" style="margin-top:12px"><div data-person="m"></div></div>
+          <div class="gap"></div>
+          <button class="btn" id="mCantBtn">確定</button>
+          <div class="hint">可以用上方「今日／明日」預先設定明日嘅負責人。交接後，管理權會轉畀新負責人。</div>
+        </div>
+        <div class="card">
+          <h3>💰 伙食價錢及扣數</h3>
+          <div class="row">
+            <div><label class="lbl">午餐價錢（$）</label><input id="sLP" inputmode="decimal" placeholder="0" autocomplete="off"></div>
+            <div><label class="lbl">晚餐價錢（$）</label><input id="sDP" inputmode="decimal" placeholder="0" autocomplete="off"></div>
+          </div>
+          <div class="gap"></div>
+          <div class="row">
+            <div><label class="lbl">午餐扣數時間</label><input id="sLC" type="time"></div>
+            <div><label class="lbl">晚餐扣數時間</label><input id="sDC" type="time"></div>
+          </div>
+          <div class="gap"></div>
+          <div class="row">
+            <div><label class="lbl">午餐報飯截止</label><input id="sLX" type="time"></div>
+            <div><label class="lbl">晚餐報飯截止</label><input id="sDX" type="time"></div>
+          </div>
+          <div class="gap"></div>
+          <button class="btn" id="sSave">💾 儲存設定</button>
+          <div class="hint">到咗扣數時間，報飯「是」嘅同事會自動喺戶口扣一餐嘅錢；之後喺「總覽」改做「否」會自動退返。價錢設為 0 就唔會扣數。截止時間清空即不設截止。</div>
+        </div>
+        <div class="card">
+          <h3>📨 邀請同事</h3>
+          <div class="center"><div class="lbl">群組編號</div><div class="code" id="mCode"></div></div>
+          <div class="gap"></div>
+          <a class="btn wa" id="mWa" target="_blank" rel="noopener">📤 分享到 WhatsApp</a>
+          <button class="btn sec" id="mCopy">📋 複製邀請連結</button>
+        </div>
+        <div class="card">
+          <h3>👥 成員（<span id="mCount">0</span>）</h3>
+          <div id="mList"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+<div id="alertModal" class="modal hidden">
+  <div class="mbox">
+    <div class="mhead">⚠️ 警 告 ⚠️</div>
+    <div class="stripe"></div>
+    <div class="mbody">
+      <div class="mtype" id="amType"></div>
+      <div class="mmsg" id="amMsg"></div>
+      <div class="mby" id="amBy"></div>
+      <button class="btn danger" id="amAck">✋ 我已知悉</button>
+    </div>
+  </div>
+</div>
+<div id="toast"></div>
+<div id="printArea"></div>
+
+<script>
+/* ================= 後端連接 ================= */
+var IS_GAS = !!(window.google && google.script && google.script.run);
+/* 手機 App 版：網頁放喺 GitHub Pages 等地方，經 config.js 嘅網址連去 Google Apps Script */
+var API_URL = String(window.MEAL_API_URL || '').trim();
+var IS_APP = !IS_GAS && /^https:\/\/script\.google\.com\/.+\/exec$/.test(API_URL);
+var IS_DEMO = !IS_GAS && !IS_APP;
+var Core = !IS_DEMO ? null : (function () {
+/* ----- 儲存層：示範模式（瀏覽器本機） ----- */
+var DEMO_KEY = 'meal_demo_v2';
+var DB = null;
+try { DB = JSON.parse(localStorage.getItem(DEMO_KEY)); } catch (e) {}
+if (!DB || !DB.groups) DB = { groups: [], members: [], duty: [], rec: [] };
+function persist_() { try { localStorage.setItem(DEMO_KEY, JSON.stringify(DB)); } catch (e) {} }
+function rows_(k) { if (!DB[k]) DB[k] = []; return DB[k]; }
+function append_(k, row) { rows_(k).push(row.map(String)); persist_(); }
+function setCell_(k, i, c, v) { DB[k][i][c] = String(v); persist_(); }
+function deleteRow_(k, i) { DB[k].splice(i, 1); persist_(); }
+function withLock_(fn) { return fn(); }
+function pad_(n) { return String(n).padStart(2, '0'); }
+function ymd_(d) { return d.getFullYear() + '-' + pad_(d.getMonth() + 1) + '-' + pad_(d.getDate()); }
+function today_() { return ymd_(new Date()); }
+function addDays_(n) { var d = new Date(); d.setDate(d.getDate() + n); return ymd_(d); }
+function hm_() { var d = new Date(); return pad_(d.getHours()) + ':' + pad_(d.getMinutes()); }
+function stamp_() { return today_() + ' ' + hm_(); }
+function url_() { return location.href.split('#')[0].split('?')[0]; }
+
+/* ===== 核心邏輯（Google 後端與示範模式共用） ===== */
+var SHEETS = {
+  groups:  ['群組編號', '消防局', '隊別', '管理密碼', '午餐截止', '晚餐截止', '建立時間', '建立人', '午餐價錢', '晚餐價錢', '午餐扣數時間', '晚餐扣數時間'],
+  members: ['群組編號', '職員編號', '職級', '姓名', '加入時間'],
+  duty:    ['群組編號', '日期', '職級', '職員編號', '姓名', '設定時間', '設定人'],
+  rec:     ['群組編號', '日期', '職員編號', '午餐報飯', '晚餐報飯', '最後更新'],
+  alerts:  ['群組編號', '日期', '警告ID', '類型', '內容', '發出人', '發出時間', '狀態'],
+  acks:    ['群組編號', '警告ID', '職員編號', '確認時間'],
+  ledger:  ['群組編號', '交易ID', '時間', '職員編號', '金額', '類型', '說明', '經手人', '關聯', '批次'],
+  drinks:  ['群組編號', '飲品ID', '名稱', '價錢', '上架', '建立時間'],
+  stock:   ['群組編號', '日期', '飲品ID', '數量', '點數時間', '點數人', '時間戳']
+};
+var SHEET_NAMES = { groups: '群組', members: '成員', duty: 'Canteen當值', rec: '伙食記錄', alerts: '警告', acks: '警告確認', ledger: '戶口記錄', drinks: '飲品', stock: '雪櫃點數' };
+var RANK_ORDER = ['CFO', 'DCFO', 'SDO', 'DO', 'ADO', 'SSO', 'SO', 'PSO', 'PFN', 'SFN', 'FN'];
+var MEAL_COL = { lunch: 3, dinner: 4 };
+var MEAL_LABEL = { lunch: '午餐', dinner: '晚餐' };
+
+function str_(v) { return String(v == null ? '' : v).trim(); }
+function normCode_(c) { return str_(c).toUpperCase().replace(/[^A-Z0-9]/g, ''); }
+function normNum_(n) { return str_(n).toUpperCase(); }
+function normTime_(t) { var m = str_(t).match(/^(\d{1,2}):(\d{2})/); return m ? ('0' + m[1]).slice(-2) + ':' + m[2] : ''; }
+function checkDate_(d) { d = str_(d); if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) throw new Error('日期格式錯誤'); return d; }
+function editableDate_(d) {
+  d = checkDate_(d);
+  if (d !== today_() && d !== addDays_(1)) throw new Error('只可以登記今日或明日');
+  return d;
+}
+function person_(p) {
+  p = p || {};
+  var r = { rank: str_(p.rank).toUpperCase(), number: normNum_(p.number), name: str_(p.name) };
+  if (!r.rank || !r.number || !r.name) throw new Error('請填寫職級、職員編號及姓名');
+  if (r.rank.length > 20 || r.number.length > 20 || r.name.length > 30) throw new Error('資料太長');
+  if (/\//.test(r.rank + r.number + r.name)) throw new Error('資料不可以包含「/」');
+  return r;
+}
+function label_(p) { return p ? p.rank + '/' + p.number + '/' + p.name : ''; }
+function rankIdx_(r) { var i = RANK_ORDER.indexOf(str_(r).toUpperCase()); return i < 0 ? 99 : i; }
+function byRank_(a, b) { return rankIdx_(a.rank) - rankIdx_(b.rank) || (a.number < b.number ? -1 : a.number > b.number ? 1 : 0); }
+
+function findGroup_(code) {
+  code = normCode_(code);
+  if (!code) throw new Error('請輸入群組編號');
+  var rs = rows_('groups');
+  for (var i = 0; i < rs.length; i++) {
+    if (rs[i][0] === code) {
+      return { code: code, station: rs[i][1], team: rs[i][2], pin: rs[i][3],
+        cutoff: { lunch: normTime_(rs[i][4]), dinner: normTime_(rs[i][5]) },
+        price: { lunch: amt_(rs[i][8]), dinner: amt_(rs[i][9]) },
+        chargeAt: { lunch: normTime_(rs[i][10]) || '14:00', dinner: normTime_(rs[i][11]) || '20:00' } };
+    }
+  }
+  throw new Error('找不到群組「' + code + '」，請檢查群組編號');
+}
+function pub_(g) { return { code: g.code, station: g.station, team: g.team, cutoff: g.cutoff, price: g.price, chargeAt: g.chargeAt }; }
+function memberIdx_(code, num) {
+  var rs = rows_('members');
+  for (var i = 0; i < rs.length; i++) if (rs[i][0] === code && rs[i][1] === num) return i;
+  return -1;
+}
+function members_(code) {
+  var out = [];
+  rows_('members').forEach(function (r) { if (r[0] === code) out.push({ number: r[1], rank: r[2], name: r[3] }); });
+  return out.sort(byRank_);
+}
+function upsertMember_(code, p) {
+  var i = memberIdx_(code, p.number);
+  if (i < 0) append_('members', [code, p.number, p.rank, p.name, stamp_()]);
+  else { setCell_('members', i, 2, p.rank); setCell_('members', i, 3, p.name); }
+}
+function requireMember_(code, num) {
+  num = normNum_(num);
+  var i = memberIdx_(code, num);
+  if (i < 0) throw new Error('NOT_MEMBER');
+  var r = rows_('members')[i];
+  return { number: r[1], rank: r[2], name: r[3] };
+}
+function canteen_(code, date) {
+  var hit = null;
+  rows_('duty').forEach(function (r) { if (r[0] === code && r[1] === date) hit = { rank: r[2], number: r[3], name: r[4] }; });
+  return hit;
+}
+function closed_(g, date, meal) {
+  var t = today_();
+  if (date < t) return true;
+  if (date > t) return false;
+  var c = g.cutoff[meal];
+  return c ? hm_() >= c : false;
+}
+/** 報飯：是／否（兼容舊版「食／唔食」） */
+function normVal_(v) { v = str_(v); return v === '食' ? '是' : v === '唔食' ? '否' : v; }
+function recMap_(code, date) {
+  var m = {};
+  rows_('rec').forEach(function (r) { if (r[0] === code && r[1] === date) m[r[2]] = { lunch: normVal_(r[3]), dinner: normVal_(r[4]), updated: r[5] }; });
+  return m;
+}
+function putRec_(code, date, num, meal, value) {
+  if (!MEAL_COL[meal]) throw new Error('餐別錯誤');
+  if (['是', '否', ''].indexOf(value) < 0) throw new Error('選項錯誤');
+  var rs = rows_('rec');
+  for (var i = 0; i < rs.length; i++) {
+    if (rs[i][0] === code && rs[i][1] === date && rs[i][2] === num) {
+      setCell_('rec', i, MEAL_COL[meal], value);
+      setCell_('rec', i, 5, stamp_());
+      return;
+    }
+  }
+  var row = [code, date, num, '', '', stamp_()];
+  row[MEAL_COL[meal]] = value;
+  append_('rec', row);
+}
+/** 管理權限：持有群組管理密碼，或者係今日／該日嘅 Canteen 負責人 */
+function isManager_(g, date, auth) {
+  auth = auth || {};
+  if (auth.pin && str_(auth.pin) === g.pin) return true;
+  var n = normNum_(auth.number);
+  if (!n || memberIdx_(g.code, n) < 0) return false;
+  var a = canteen_(g.code, today_()), b = canteen_(g.code, date);
+  return !!((a && a.number === n) || (b && b.number === n));
+}
+function requireManager_(g, date, auth) {
+  if (!isManager_(g, date, auth)) throw new Error('只有當日 Canteen 負責人或輸入管理密碼的同事可以操作');
+}
+function genCode_() {
+  var A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', used = {};
+  rows_('groups').forEach(function (r) { used[r[0]] = 1; });
+  for (var t = 0; t < 50; t++) {
+    var c = '';
+    for (var i = 0; i < 6; i++) c += A.charAt(Math.floor(Math.random() * A.length));
+    if (!used[c]) return c;
+  }
+  throw new Error('未能產生群組編號，請再試');
+}
+/* ----- 警告（例如：今日頂更廚司） ----- */
+function alert_(code, date) {
+  var hit = null;
+  rows_('alerts').forEach(function (r) {
+    if (r[0] === code && r[1] === date) hit = r[7] === '1' ? { id: r[2], type: r[3], message: r[4], by: r[5], time: r[6] } : null;
+  });
+  return hit;
+}
+function ackSet_(code, id) {
+  var s = {};
+  rows_('acks').forEach(function (r) { if (r[0] === code && r[1] === id) s[r[2]] = r[3]; });
+  return s;
+}
+function byLabel_(g, auth) {
+  var n = normNum_(auth && auth.number);
+  return n && memberIdx_(g.code, n) >= 0 ? label_(requireMember_(g.code, n)) : '管理密碼';
+}
+function summary_(g, date, auth) {
+  var m = recMap_(g.code, date);
+  var al = alert_(g.code, date);
+  return {
+    date: date, group: pub_(g), canteen: canteen_(g.code, date), isManager: isManager_(g, date, auth),
+    alert: al, acks: al ? ackSet_(g.code, al.id) : {},
+    closed: { lunch: closed_(g, date, 'lunch'), dinner: closed_(g, date, 'dinner') },
+    rows: members_(g.code).map(function (p) {
+      var r = m[p.number] || { lunch: '', dinner: '', updated: '' };
+      return { rank: p.rank, number: p.number, name: p.name, lunch: r.lunch, dinner: r.dinner, updated: r.updated };
+    })
+  };
+}
+
+/* ----- 戶口（Canteen 結餘）：所有金額以「仙」計算，避免小數誤差 ----- */
+var UNDO_MIN = 10;   // 自己做錯可以喺 10 分鐘內撤銷
+function amt_(v) { var n = Number(str_(v).replace(/[$,\s]/g, '')); return isFinite(n) ? Math.round(n * 100) : 0; }
+function cents_(v, allowNeg) {
+  var t = str_(v).replace(/[$,\s]/g, '');
+  if (!/^-?\d+(\.\d{1,2})?$/.test(t)) throw new Error('請輸入正確金額（例如 50 或 12.5）');
+  var c = Math.round(Number(t) * 100);
+  if (!allowNeg && c <= 0) throw new Error('金額要大過 0');
+  if (Math.abs(c) > 1000000) throw new Error('金額太大');
+  return c;
+}
+function money_(c) { var s = (Math.abs(c) / 100).toFixed(2).replace(/\.00$/, '').replace(/(\.\d)0$/, '$1'); return (c < 0 ? '-' : '') + s; }
+function batch_() { return 'T' + new Date().getTime() + ('0' + Math.floor(Math.random() * 100)).slice(-2); }
+function txMs_(id) { return Number(String(id).slice(1, 14)) || 0; }
+function ledger_(code) {
+  var out = [];
+  rows_('ledger').forEach(function (r) {
+    if (r[0] === code) out.push({ id: r[1], time: r[2], number: r[3], amount: amt_(r[4]), type: r[5], note: r[6], by: r[7], ref: r[8], batch: r[9] });
+  });
+  return out;
+}
+function reversedSet_(L) { var s = {}; L.forEach(function (t) { if (t.type === '撤銷' && t.ref) s[t.ref] = 1; }); return s; }
+function balances_(L) { var b = {}; L.forEach(function (t) { b[t.number] = (b[t.number] || 0) + t.amount; }); return b; }
+function addTx_(code, batch, i, num, c, type, note, by, ref) {
+  append_('ledger', [code, batch + '-' + i, stamp_(), num, money_(c), type, note, by, ref || '', batch]);
+}
+function nameMap_(code) {
+  var m = {};
+  rows_('members').forEach(function (r) { if (r[0] === code) m[r[1]] = r[2] + '/' + r[1] + '/' + r[3]; });
+  return m;
+}
+function byNum_(by) { var p = String(by).split('/'); return p.length >= 3 ? p[1] : ''; }
+function groupIdx_(code) {
+  var rs = rows_('groups');
+  for (var i = 0; i < rs.length; i++) if (rs[i][0] === code) return i;
+  return -1;
+}
+/** 食完飯自動扣錢：到咗「扣數時間」，報咗「是」嘅人自動扣該餐價錢；之後改做「否」會自動退返 */
+function chargeDue_(g, date, meal) {
+  var t = today_();
+  if (date < t) return true;
+  if (date > t) return false;
+  return hm_() >= g.chargeAt[meal];
+}
+function settleList_(g) {
+  var net = {}, out = [], from = addDays_(-62);
+  rows_('ledger').forEach(function (r) {
+    if (r[0] === g.code && r[8].charAt(0) === 'M') { var k = r[8] + '|' + r[3]; net[k] = (net[k] || 0) + amt_(r[4]); }
+  });
+  rows_('rec').forEach(function (r) {
+    if (r[0] !== g.code || r[1] < from) return;
+    ['lunch', 'dinner'].forEach(function (meal) {
+      var ref = 'M|' + r[1] + '|' + meal, cur = net[ref + '|' + r[2]] || 0;
+      // 已扣過數就唔會因為改咗扣數時間而退款；只有改咗唔報飯先退
+      var want = normVal_(r[MEAL_COL[meal]]) === '是' && (cur < 0 || chargeDue_(g, r[1], meal));
+      var what = r[1].slice(5).replace('-', '/') + ' ' + MEAL_LABEL[meal];
+      if (want && cur === 0 && g.price[meal] > 0) out.push([r[2], -g.price[meal], '伙食', what, ref]);
+      else if (!want && cur < 0) out.push([r[2], -cur, '伙食退款', what + '（已取消報飯）', ref]);
+    });
+  });
+  return out;
+}
+function settle_(g) {
+  if (!settleList_(g).length) return;
+  withLock_(function () {
+    var out = settleList_(g), b = batch_();
+    out.forEach(function (x, i) { addTx_(g.code, b, i, x[0], x[1], x[2], x[3], '系統自動扣數', x[4]); });
+  });
+}
+function txOut_(t, rev, L, viewer, mgr) {
+  var fixed = t.type === '伙食' || t.type === '伙食退款' || t.type === '撤銷';
+  var mine = byNum_(t.by) === viewer && Date.now() - txMs_(t.id) < UNDO_MIN * 60000;
+  return { id: t.id, time: t.time, number: t.number, amount: t.amount, type: t.type, note: t.note, by: t.by,
+    reversed: !!rev[t.id], canUndo: !fixed && !rev[t.id] && (mgr || mine) };
+}
+
+/* ----- 雪櫃飲品 ----- */
+function drinks_(code) {
+  var out = [];
+  rows_('drinks').forEach(function (r) { if (r[0] === code) out.push({ id: r[1], name: r[2], price: amt_(r[3]), active: r[4] === '1' }); });
+  return out;
+}
+function drinkState_(g, L) {
+  var last = {}, taken = {}, rev = reversedSet_(L);
+  rows_('stock').forEach(function (r) {
+    if (r[0] !== g.code) return;
+    var ms = Number(r[6]) || 0;
+    if (!last[r[2]] || ms >= last[r[2]].ms) last[r[2]] = { qty: Number(r[3]) || 0, date: r[1], time: r[4], by: r[5], ms: ms };
+  });
+  L.forEach(function (t) {
+    if (t.type !== '飲品' || rev[t.id]) return;
+    var id = t.ref.slice(2), c = last[id];
+    if (c && txMs_(t.id) > c.ms) taken[id] = (taken[id] || 0) + 1;
+  });
+  return drinks_(g.code).map(function (d) {
+    var c = last[d.id], n = taken[d.id] || 0;
+    return { id: d.id, name: d.name, price: d.price, active: d.active, taken: n,
+      counted: c ? { qty: c.qty, date: c.date, time: c.time, by: c.by } : null, stock: c ? c.qty - n : null };
+  });
+}
+
+/* ----- 前端可呼叫的功能 ----- */
+function getConfig() { return { url: url_(), today: today_(), tomorrow: addDays_(1) }; }
+
+function getGroupInfo(code) { return pub_(findGroup_(code)); }
+
+function createGroup(d) {
+  d = d || {};
+  var station = str_(d.station), team = str_(d.team), pin = str_(d.pin);
+  if (!station) throw new Error('請填寫消防局名稱');
+  if (!team) throw new Error('請填寫隊別');
+  if (station.length > 30 || team.length > 20) throw new Error('名稱太長');
+  if (!/^\d{4,8}$/.test(pin)) throw new Error('管理密碼要 4 至 8 位數字');
+  var me = person_(d.me);
+  var cant = d.canteenIsMe ? me : person_(d.canteen);
+  return withLock_(function () {
+    var code = genCode_();
+    append_('groups', [code, station, team, pin, normTime_(d.lunchCut), normTime_(d.dinnerCut), stamp_(), label_(me), '0', '0', '14:00', '20:00']);
+    upsertMember_(code, me);
+    if (cant.number !== me.number) upsertMember_(code, cant);
+    append_('duty', [code, today_(), cant.rank, cant.number, cant.name, stamp_(), label_(me)]);
+    return { group: pub_(findGroup_(code)), me: me };
+  });
+}
+
+function joinGroup(code, p) {
+  var g = findGroup_(code);
+  p = person_(p);
+  withLock_(function () { upsertMember_(g.code, p); });
+  return { group: pub_(g), me: p };
+}
+
+function getHome(code, num, date) {
+  var g = findGroup_(code);
+  date = checkDate_(date);
+  var me = requireMember_(g.code, num);
+  settle_(g);
+  var r = recMap_(g.code, date)[me.number] || { lunch: '', dinner: '', updated: '' };
+  var al = alert_(g.code, date);
+  return {
+    group: pub_(g), me: me, date: date, rec: r, canteen: canteen_(g.code, date),
+    balance: balances_(ledger_(g.code))[me.number] || 0,
+    alert: al, acked: al ? !!ackSet_(g.code, al.id)[me.number] : false,
+    closed: { lunch: closed_(g, date, 'lunch'), dinner: closed_(g, date, 'dinner') },
+    isManager: isManager_(g, date, { number: me.number })
+  };
+}
+
+function saveMine(code, num, date, meal, value) {
+  var g = findGroup_(code);
+  date = editableDate_(date);
+  var me = requireMember_(g.code, num);
+  if (!MEAL_COL[meal]) throw new Error('餐別錯誤');
+  if (closed_(g, date, meal)) throw new Error(MEAL_LABEL[meal] + '已過截止時間，請聯絡 Canteen 負責人');
+  withLock_(function () { putRec_(g.code, date, me.number, meal, value); });
+  return getHome(code, num, date);
+}
+
+function getSummary(code, auth, date) {
+  var g = findGroup_(code);
+  date = checkDate_(date);
+  auth = auth || {};
+  if (!(auth.pin && str_(auth.pin) === g.pin)) requireMember_(g.code, auth.number);
+  return summary_(g, date, auth);
+}
+
+function checkPin(code, pin) {
+  var g = findGroup_(code);
+  if (str_(pin) !== g.pin) throw new Error('管理密碼錯誤');
+  return true;
+}
+
+function adminSave(code, auth, date, num, meal, value) {
+  var g = findGroup_(code);
+  date = editableDate_(date);
+  requireManager_(g, date, auth);
+  var p = requireMember_(g.code, num);
+  withLock_(function () { putRec_(g.code, date, p.number, meal, value); });
+  return summary_(g, date, auth);
+}
+
+function setCanteen(code, auth, date, p) {
+  var g = findGroup_(code);
+  date = editableDate_(date);
+  requireManager_(g, date, auth);
+  p = person_(p);
+  var by = byLabel_(g, auth);
+  withLock_(function () {
+    upsertMember_(g.code, p);
+    append_('duty', [g.code, date, p.rank, p.number, p.name, stamp_(), by]);
+  });
+  return summary_(g, date, auth);
+}
+
+function removeMember(code, auth, date, num) {
+  var g = findGroup_(code);
+  date = checkDate_(date);
+  requireManager_(g, date, auth);
+  num = normNum_(num);
+  withLock_(function () {
+    var i = memberIdx_(g.code, num);
+    if (i >= 0) deleteRow_('members', i);
+  });
+  return summary_(g, date, auth);
+}
+
+
+/** 負責人發出警告（再次發出 = 新警告，全體要重新確認） */
+function sendAlert(code, auth, date, type, message) {
+  var g = findGroup_(code);
+  date = editableDate_(date);
+  requireManager_(g, date, auth);
+  type = str_(type) || '警告';
+  message = str_(message);
+  if (type.length > 30 || message.length > 300) throw new Error('警告內容太長');
+  var by = byLabel_(g, auth);
+  var id = 'A' + new Date().getTime();
+  var me = normNum_(auth && auth.number);
+  withLock_(function () {
+    append_('alerts', [g.code, date, id, type, message, by, stamp_(), '1']);
+    // 發出人自己當已確認，唔使彈窗提醒自己
+    if (me && memberIdx_(g.code, me) >= 0) append_('acks', [g.code, id, me, stamp_()]);
+  });
+  return summary_(g, date, auth);
+}
+
+function clearAlert(code, auth, date) {
+  var g = findGroup_(code);
+  date = checkDate_(date);
+  requireManager_(g, date, auth);
+  withLock_(function () {
+    rows_('alerts').forEach(function (r, i) {
+      if (r[0] === g.code && r[1] === date && r[7] === '1') setCell_('alerts', i, 7, '0');
+    });
+  });
+  return summary_(g, date, auth);
+}
+
+/** 同事撳「我已知悉」 */
+function ackAlert(code, num, date, id) {
+  var g = findGroup_(code);
+  date = checkDate_(date);
+  var me = requireMember_(g.code, num);
+  var al = alert_(g.code, date);
+  if (al && al.id === str_(id) && !ackSet_(g.code, al.id)[me.number]) {
+    withLock_(function () { append_('acks', [g.code, al.id, me.number, stamp_()]); });
+  }
+  return getHome(code, num, date);
+}
+
+/* ===== 戶口 ===== */
+/** 同事自己嘅戶口：餘額 + 記錄 */
+function getAccount(code, num) {
+  var g = findGroup_(code);
+  var me = requireMember_(g.code, num);
+  settle_(g);
+  var L = ledger_(g.code), rev = reversedSet_(L), mgr = isManager_(g, today_(), { number: me.number });
+  return {
+    group: pub_(g), me: me, isManager: mgr, balance: balances_(L)[me.number] || 0,
+    history: L.filter(function (t) { return t.number === me.number; }).slice(-100).reverse()
+      .map(function (t) { return txOut_(t, rev, L, me.number, mgr); }),
+    members: members_(g.code).filter(function (p) { return p.number !== me.number; })
+      .map(function (p) { return { number: p.number, label: label_(p) }; })
+  };
+}
+
+/** 同事之間轉賬：collect = 加我、扣對方（對方欠我）；pay = 扣我、加對方（我畀對方） */
+function transfer(code, num, other, amount, mode, reason) {
+  var g = findGroup_(code);
+  var me = requireMember_(g.code, num), o = requireMember_(g.code, other);
+  if (me.number === o.number) throw new Error('唔可以轉賬畀自己');
+  var c = cents_(amount);
+  if (c > 500000) throw new Error('每次轉賬上限 $5000');
+  reason = str_(reason);
+  if (reason.length < 2) throw new Error('請寫明轉賬原因');
+  if (reason.length > 60) throw new Error('原因太長（最多 60 字）');
+  var a = label_(me), b = label_(o), sign = mode === 'pay' ? -1 : 1;
+  withLock_(function () {
+    var bt = batch_();
+    if (sign > 0) {
+      addTx_(g.code, bt, 0, me.number, c, '轉賬', '向 ' + b + ' 收數：' + reason, a);
+      addTx_(g.code, bt, 1, o.number, -c, '轉賬', a + ' 向你收數：' + reason, a);
+    } else {
+      addTx_(g.code, bt, 0, me.number, -c, '轉賬', '轉畀 ' + b + '：' + reason, a);
+      addTx_(g.code, bt, 1, o.number, c, '轉賬', a + ' 轉畀你：' + reason, a);
+    }
+  });
+  return getAccount(code, num);
+}
+
+/** 撤銷一筆交易（成批撤銷，例如轉賬嘅兩邊）。負責人可以撤銷任何非伙食交易；自己做嘅 10 分鐘內可以撤銷 */
+function undoTx(code, auth, id) {
+  var g = findGroup_(code);
+  auth = auth || {};
+  var mgr = isManager_(g, today_(), auth), viewer = normNum_(auth.number);
+  withLock_(function () {
+    var L = ledger_(g.code), rev = reversedSet_(L), t = null;
+    L.forEach(function (x) { if (x.id === str_(id)) t = x; });
+    if (!t) throw new Error('搵唔到呢筆記錄');
+    var o = txOut_(t, rev, L, viewer, mgr);
+    if (o.reversed) throw new Error('呢筆記錄已經撤銷咗');
+    if (t.type === '伙食' || t.type === '伙食退款') throw new Error('伙食扣數係自動計算：今日嘅可以喺「總覽」改做「否」自動退款；之前嘅請負責人用「調整」更正');
+    if (!o.canUndo) throw new Error('只有負責人，或者 ' + UNDO_MIN + ' 分鐘內嘅經手人可以撤銷');
+    var bt = batch_(), who = viewer && memberIdx_(g.code, viewer) >= 0 ? label_(requireMember_(g.code, viewer)) : '管理密碼';
+    L.filter(function (x) { return x.batch === t.batch && x.type !== '撤銷' && !rev[x.id]; }).forEach(function (x, i) {
+      addTx_(g.code, bt, i, x.number, -x.amount, '撤銷', '撤銷：' + x.note, who, x.id);
+    });
+  });
+  return { ok: true };
+}
+
+/** 負責人：全隊餘額 + 最近記錄 */
+function getAccounts(code, auth) {
+  var g = findGroup_(code);
+  requireManager_(g, today_(), auth);
+  settle_(g);
+  var L = ledger_(g.code), rev = reversedSet_(L), bal = balances_(L), names = nameMap_(g.code), viewer = normNum_(auth && auth.number);
+  var rows = members_(g.code).map(function (p) { return { number: p.number, rank: p.rank, name: p.name, label: label_(p), balance: bal[p.number] || 0 }; });
+  Object.keys(bal).forEach(function (n) {
+    if (!names[n] && bal[n] !== 0) rows.push({ number: n, rank: '', name: '（已移除）', label: n + '（已移除成員）', balance: bal[n], left: true });
+  });
+  return {
+    group: pub_(g), rows: rows,
+    recent: L.slice(-150).reverse().map(function (t) {
+      var o = txOut_(t, rev, L, viewer, true); o.who = names[t.number] || t.number; return o;
+    })
+  };
+}
+
+/** 負責人：增值（收現金）或調整 */
+function topUp(code, auth, num, amount, note, kind) {
+  var g = findGroup_(code);
+  requireManager_(g, today_(), auth);
+  var p = requireMember_(g.code, num);
+  var adj = kind === 'adjust', c = cents_(amount, adj);
+  if (adj && c === 0) throw new Error('金額唔可以係 0');
+  note = str_(note);
+  if (adj && note.length < 2) throw new Error('調整請寫明原因');
+  if (note.length > 60) throw new Error('備註太長');
+  var by = byLabel_(g, auth);
+  withLock_(function () { addTx_(g.code, batch_(), 0, p.number, c, adj ? '調整' : '增值', note || '現金增值', by); });
+  return getAccounts(code, auth);
+}
+
+/** 負責人：伙食價錢、扣數時間、報飯截止時間 */
+function saveSettings(code, auth, d) {
+  var g = findGroup_(code);
+  requireManager_(g, today_(), auth);
+  d = d || {};
+  var lp = str_(d.lunchPrice) === '' ? 0 : cents_(d.lunchPrice, true), dp = str_(d.dinnerPrice) === '' ? 0 : cents_(d.dinnerPrice, true);
+  if (lp < 0 || dp < 0) throw new Error('價錢唔可以係負數');
+  withLock_(function () {
+    var i = groupIdx_(g.code);
+    setCell_('groups', i, 4, normTime_(d.lunchCut));
+    setCell_('groups', i, 5, normTime_(d.dinnerCut));
+    setCell_('groups', i, 8, money_(lp));
+    setCell_('groups', i, 9, money_(dp));
+    setCell_('groups', i, 10, normTime_(d.lunchCharge) || '14:00');
+    setCell_('groups', i, 11, normTime_(d.dinnerCharge) || '20:00');
+  });
+  return pub_(findGroup_(code));
+}
+
+/* ===== 雪櫃飲品 ===== */
+function getDrinks(code, num) {
+  var g = findGroup_(code);
+  var me = requireMember_(g.code, num);
+  settle_(g);
+  var L = ledger_(g.code), rev = reversedSet_(L), t = today_(), mgr = isManager_(g, t, { number: me.number });
+  return {
+    group: pub_(g), isManager: mgr, balance: balances_(L)[me.number] || 0,
+    drinks: drinkState_(g, L).filter(function (d) { return d.active; }),
+    today: L.filter(function (x) { return x.number === me.number && x.type === '飲品' && x.time.slice(0, 10) === t; })
+      .reverse().map(function (x) { return txOut_(x, rev, L, me.number, mgr); })
+  };
+}
+
+/** 同事攞一支飲品：自動扣錢 + 雪櫃存貨減 1 */
+function takeDrink(code, num, drinkId) {
+  var g = findGroup_(code);
+  var me = requireMember_(g.code, num);
+  var d = null;
+  drinks_(g.code).forEach(function (x) { if (x.id === str_(drinkId) && x.active) d = x; });
+  if (!d) throw new Error('搵唔到呢款飲品');
+  withLock_(function () { addTx_(g.code, batch_(), 0, me.number, -d.price, '飲品', d.name, label_(me), 'D|' + d.id); });
+  return getDrinks(code, num);
+}
+
+/** 負責人：飲品管理資料（存貨、今日邊個攞咗） */
+function getDrinkAdmin(code, auth) {
+  var g = findGroup_(code);
+  requireManager_(g, today_(), auth);
+  var L = ledger_(g.code), rev = reversedSet_(L), names = nameMap_(g.code), t = today_(), viewer = normNum_(auth && auth.number);
+  return {
+    drinks: drinkState_(g, L),
+    today: L.filter(function (x) { return x.type === '飲品' && x.time.slice(0, 10) === t; }).reverse()
+      .map(function (x) { var o = txOut_(x, rev, L, viewer, true); o.who = names[x.number] || x.number; return o; })
+  };
+}
+
+/** 負責人：新增／修改飲品（名稱、價錢、上架） */
+function saveDrinks(code, auth, list) {
+  var g = findGroup_(code);
+  requireManager_(g, today_(), auth);
+  list = (list || []).map(function (x) {
+    var name = str_(x.name);
+    if (!name) throw new Error('請填寫飲品名稱');
+    if (name.length > 20) throw new Error('飲品名稱太長');
+    var p = str_(x.price) === '' ? 0 : cents_(x.price, true);
+    if (p < 0) throw new Error('價錢唔可以係負數');
+    return { id: str_(x.id), name: name, price: p, active: x.active === false ? '0' : '1' };
+  });
+  withLock_(function () {
+    var rs = rows_('drinks');
+    list.forEach(function (x, k) {
+      var i = -1;
+      if (x.id) for (var j = 0; j < rs.length; j++) if (rs[j][0] === g.code && rs[j][1] === x.id) i = j;
+      if (i >= 0) { setCell_('drinks', i, 2, x.name); setCell_('drinks', i, 3, money_(x.price)); setCell_('drinks', i, 4, x.active); }
+      else append_('drinks', [g.code, 'K' + new Date().getTime() + k, x.name, money_(x.price), x.active, stamp_()]);
+    });
+  });
+  return getDrinkAdmin(code, auth);
+}
+
+/** 負責人：朝早點數，輸入雪櫃每款飲品而家有幾多支 */
+function setStock(code, auth, counts) {
+  var g = findGroup_(code);
+  requireManager_(g, today_(), auth);
+  var by = byLabel_(g, auth), ids = {};
+  drinks_(g.code).forEach(function (d) { ids[d.id] = 1; });
+  counts = counts || {};
+  var todo = [];
+  Object.keys(counts).forEach(function (id) {
+    var v = str_(counts[id]);
+    if (v === '' || !ids[id]) return;
+    if (!/^\d{1,4}$/.test(v)) throw new Error('數量要係 0 至 9999 嘅整數');
+    todo.push([id, String(Number(v))]);
+  });
+  if (!todo.length) throw new Error('請輸入最少一款飲品嘅數量');
+  withLock_(function () {
+    var ms = String(new Date().getTime());
+    todo.forEach(function (x) { append_('stock', [g.code, today_(), x[0], x[1], hm_(), by, ms]); });
+  });
+  return getDrinkAdmin(code, auth);
+}
+  return { getConfig, getGroupInfo, createGroup, joinGroup, getHome, saveMine, getSummary, checkPin, adminSave, setCanteen, removeMember, sendAlert, clearAlert, ackAlert,
+    getAccount, transfer, undoTx, getAccounts, topUp, saveSettings, getDrinks, takeDrink, getDrinkAdmin, saveDrinks, setStock };
+})();
+
+function api(fn, ...args) {
+  if (IS_GAS) return new Promise((res, rej) => google.script.run.withSuccessHandler(res).withFailureHandler(rej)[fn](...args));
+  if (IS_APP) return apiFetch(fn, args);
+  return new Promise((res, rej) => setTimeout(() => {
+    try { res(JSON.parse(JSON.stringify(Core[fn](...args)))); } catch (e) { rej(e); }
+  }, 120));
+}
+async function apiFetch(fn, args) {
+  // 用 text/plain 送出，避免瀏覽器 CORS 預檢；Google 會自動轉址並允許跨網域讀取
+  const ctl = typeof AbortController === 'function' ? new AbortController() : null;
+  const timer = ctl && setTimeout(() => ctl.abort(), 45000);
+  let r, j;
+  try {
+    r = await fetch(API_URL, { method: 'POST', redirect: 'follow', cache: 'no-store',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn, args }),
+      signal: ctl ? ctl.signal : undefined });
+  } catch (e) {
+    throw new Error(e && e.name === 'AbortError' ? '伺服器回應太慢，請稍後再試' : '網絡有問題，請檢查網絡後再試');
+  } finally { if (timer) clearTimeout(timer); }
+  try { j = await r.json(); }
+  catch (e) { throw new Error('伺服器回應唔正確（請確認 Apps Script 已用「新版本」部署，而且「誰可以存取」揀咗「所有人」）'); }
+  if (!j || !j.ok) throw new Error((j && j.error) || '伺服器錯誤');
+  return j.data;
+}
+function getParams() {
+  if (IS_GAS) return new Promise(res => { try { google.script.url.getLocation(l => res(l.parameter || {})); } catch (e) { res({}); } });
+  return Promise.resolve(Object.fromEntries(new URLSearchParams(location.search)));
+}
+function setParams(p) {
+  try {
+    if (IS_GAS) google.script.history.replace(null, p, '');
+    else history.replaceState(null, '', location.pathname + (Object.keys(p).length ? '?' + new URLSearchParams(p) : ''));
+  } catch (e) {}
+}
+
+/* ---- 二維碼產生器（離線，Byte 模式，糾錯等級 M）---- */
+const QR = (() => {
+  const ECC = [-1, 10, 16, 26, 18, 24, 16, 18, 22, 22, 26, 30, 22, 22, 24, 24, 28, 28, 26, 26, 26, 26, 28, 28, 28];
+  const BLK = [-1, 1, 1, 1, 2, 2, 4, 4, 4, 5, 5, 5, 8, 9, 9, 10, 10, 11, 13, 14, 16, 17, 17, 18, 20];
+  const MAXV = 24;
+  const rawMods = v => { let r = (16 * v + 128) * v + 64; if (v >= 2) { const n = Math.floor(v / 7) + 2; r -= (25 * n - 10) * n - 55; if (v >= 7) r -= 36; } return r; };
+  const dataCw = v => Math.floor(rawMods(v) / 8) - ECC[v] * BLK[v];
+  const gmul = (x, y) => { let z = 0; for (let i = 7; i >= 0; i--) { z = (z << 1) ^ ((z >>> 7) * 0x11D); z ^= ((y >>> i) & 1) * x; } return z & 255; };
+  function rsDiv(deg) { const r = new Array(deg).fill(0); r[deg - 1] = 1; let root = 1;
+    for (let i = 0; i < deg; i++) { for (let j = 0; j < deg; j++) { r[j] = gmul(r[j], root); if (j + 1 < deg) r[j] ^= r[j + 1]; } root = gmul(root, 2); } return r; }
+  function rsRem(data, div) { const r = new Array(div.length).fill(0);
+    for (const b of data) { const f = b ^ r.shift(); r.push(0); div.forEach((c, i) => { r[i] ^= gmul(c, f); }); } return r; }
+  const bit = (x, i) => ((x >>> i) & 1) !== 0;
+
+  function encode(text, forceMask) {
+    const bytes = Array.from(new TextEncoder().encode(text));
+    let v = 1;
+    for (; v <= MAXV; v++) if (4 + (v <= 9 ? 8 : 16) + bytes.length * 8 <= dataCw(v) * 8) break;
+    if (v > MAXV) throw new Error('內容太長，無法產生二維碼');
+    const bb = []; const put = (val, n) => { for (let i = n - 1; i >= 0; i--) bb.push((val >>> i) & 1); };
+    put(4, 4); put(bytes.length, v <= 9 ? 8 : 16); bytes.forEach(b => put(b, 8));
+    const cap = dataCw(v) * 8;
+    put(0, Math.min(4, cap - bb.length)); put(0, (8 - bb.length % 8) % 8);
+    for (let p = 0xEC; bb.length < cap; p ^= 0xEC ^ 0x11) put(p, 8);
+    const data = []; for (let i = 0; i < bb.length; i += 8) { let x = 0; for (let j = 0; j < 8; j++) x = (x << 1) | bb[i + j]; data.push(x); }
+    // 分組 + 糾錯 + 交錯
+    const nb = BLK[v], el = ECC[v], raw = Math.floor(rawMods(v) / 8), nShort = nb - raw % nb, sLen = Math.floor(raw / nb);
+    const div = rsDiv(el), blocks = [];
+    for (let i = 0, k = 0; i < nb; i++) {
+      const dat = data.slice(k, k + sLen - el + (i < nShort ? 0 : 1)); k += dat.length;
+      const ecc = rsRem(dat, div); if (i < nShort) dat.push(0); blocks.push(dat.concat(ecc));
+    }
+    const cw = [];
+    for (let i = 0; i < blocks[0].length; i++) blocks.forEach((b, j) => { if (i !== sLen - el || j >= nShort) cw.push(b[i]); });
+    // 畫圖
+    const size = v * 4 + 17;
+    const M = Array.from({ length: size }, () => new Array(size).fill(false));
+    const F = Array.from({ length: size }, () => new Array(size).fill(false));
+    const fn = (x, y, d) => { M[y][x] = d; F[y][x] = true; };
+    for (let i = 0; i < size; i++) { fn(6, i, i % 2 === 0); fn(i, 6, i % 2 === 0); }
+    [[3, 3], [size - 4, 3], [3, size - 4]].forEach(([x, y]) => {
+      for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++) {
+        const d = Math.max(Math.abs(dx), Math.abs(dy)), xx = x + dx, yy = y + dy;
+        if (xx >= 0 && xx < size && yy >= 0 && yy < size) fn(xx, yy, d !== 2 && d !== 4);
+      }
+    });
+    const al = [];
+    if (v > 1) { const n = Math.floor(v / 7) + 2, step = Math.ceil((v * 4 + 4) / (n * 2 - 2)) * 2; al.push(6);
+      for (let p = size - 7; al.length < n; p -= step) al.splice(1, 0, p); }
+    al.forEach((ay, i) => al.forEach((ax, j) => {
+      if ((i === 0 && j === 0) || (i === 0 && j === al.length - 1) || (i === al.length - 1 && j === 0)) return;
+      for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) fn(ax + dx, ay + dy, Math.max(Math.abs(dx), Math.abs(dy)) !== 1);
+    }));
+    const fmt = mask => {
+      const d = (0 << 3) | mask; let r = d; for (let i = 0; i < 10; i++) r = (r << 1) ^ ((r >>> 9) * 0x537);
+      const b = ((d << 10) | r) ^ 0x5412;
+      for (let i = 0; i <= 5; i++) fn(8, i, bit(b, i));
+      fn(8, 7, bit(b, 6)); fn(8, 8, bit(b, 7)); fn(7, 8, bit(b, 8));
+      for (let i = 9; i < 15; i++) fn(14 - i, 8, bit(b, i));
+      for (let i = 0; i < 8; i++) fn(size - 1 - i, 8, bit(b, i));
+      for (let i = 8; i < 15; i++) fn(8, size - 15 + i, bit(b, i));
+      fn(8, size - 8, true);
+    };
+    fmt(0);
+    if (v >= 7) { let r = v; for (let i = 0; i < 12; i++) r = (r << 1) ^ ((r >>> 11) * 0x1F25);
+      const b = (v << 12) | r; for (let i = 0; i < 18; i++) { const a = size - 11 + i % 3, c = Math.floor(i / 3); fn(a, c, bit(b, i)); fn(c, a, bit(b, i)); } }
+    let i = 0;
+    for (let right = size - 1; right >= 1; right -= 2) {
+      if (right === 6) right = 5;
+      for (let vert = 0; vert < size; vert++) for (let j = 0; j < 2; j++) {
+        const x = right - j, up = ((right + 1) & 2) === 0, y = up ? size - 1 - vert : vert;
+        if (!F[y][x] && i < cw.length * 8) { M[y][x] = bit(cw[i >>> 3], 7 - (i & 7)); i++; }
+      }
+    }
+    const inv = [(x, y) => (x + y) % 2 === 0, (x, y) => y % 2 === 0, (x, y) => x % 3 === 0, (x, y) => (x + y) % 3 === 0,
+      (x, y) => (Math.floor(x / 3) + Math.floor(y / 2)) % 2 === 0, (x, y) => x * y % 2 + x * y % 3 === 0,
+      (x, y) => (x * y % 2 + x * y % 3) % 2 === 0, (x, y) => ((x + y) % 2 + x * y % 3) % 2 === 0];
+    const applyMask = m => { for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) if (!F[y][x] && inv[m](x, y)) M[y][x] = !M[y][x]; };
+    const penalty = () => {
+      let p = 0, dark = 0;
+      const line = get => { let run = 1, s = 0; const seq = [];
+        for (let k = 0; k < size; k++) seq.push(get(k));
+        for (let k = 1; k <= size; k++) { if (k < size && seq[k] === seq[k - 1]) run++; else { if (run >= 5) s += run - 2; run = 1; } }
+        const str = seq.map(b => b ? 1 : 0).join('');
+        let at = -1; while ((at = str.indexOf('1011101', at + 1)) >= 0) {
+          if (str.slice(Math.max(0, at - 4), at).replace(/0/g, '') === '' && at >= 4) s += 40;
+          else if (str.slice(at + 7, at + 11) === '0000') s += 40;
+        }
+        return s; };
+      for (let k = 0; k < size; k++) { p += line(x => M[k][x]) + line(y => M[y][k]); }
+      for (let y = 0; y < size - 1; y++) for (let x = 0; x < size - 1; x++) { const c = M[y][x]; if (c === M[y][x + 1] && c === M[y + 1][x] && c === M[y + 1][x + 1]) p += 3; }
+      M.forEach(r => r.forEach(c => { if (c) dark++; }));
+      p += Math.floor(Math.abs(dark * 20 - size * size * 10) / (size * size)) * 10;
+      return p;
+    };
+    let best = forceMask;
+    if (best == null) {
+      let min = Infinity;
+      for (let m = 0; m < 8; m++) { applyMask(m); fmt(m); const s = penalty(); if (s < min) { min = s; best = m; } applyMask(m); }
+    }
+    applyMask(best); fmt(best);
+    return { size, modules: M, version: v, mask: best };
+  }
+  function toCanvas(text, px) {
+    const q = encode(text), quiet = 4, n = q.size + quiet * 2, scale = Math.max(2, Math.floor((px || 260) / n));
+    const cv = document.createElement('canvas'); cv.width = cv.height = n * scale;
+    const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height); g.fillStyle = '#000';
+    q.modules.forEach((r, y) => r.forEach((c, x) => { if (c) g.fillRect((x + quiet) * scale, (y + quiet) * scale, scale, scale); }));
+    return cv;
+  }
+  return { encode, toCanvas };
+})();
+
+/* ================= 工具 ================= */
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+/* 安全儲存：部分預覽／私密瀏覽模式唔准用 localStorage（會出 "The operation is insecure"），就改用記憶體 */
+const MEM = {};
+const STORAGE_OK = (() => { try { localStorage.setItem('_t', '1'); localStorage.removeItem('_t'); return true; } catch (e) { return false; } })();
+const LS = {
+  get(k, d) { let v; try { v = JSON.parse(localStorage.getItem(k)); } catch (e) { v = MEM['L' + k]; } return v == null ? (MEM['L' + k] == null ? d : MEM['L' + k]) : v; },
+  set(k, v) { MEM['L' + k] = v; try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+};
+const SS = {
+  get(k) { try { const v = sessionStorage.getItem(k); if (v != null) return v; } catch (e) {} return MEM['S' + k] || ''; },
+  set(k, v) { MEM['S' + k] = v; try { sessionStorage.setItem(k, v); } catch (e) {} }
+};
+const label = p => p ? `${p.rank}/${p.number}/${p.name}` : '';
+const errMsg = e => {
+  const m = (e && e.message) ? e.message.replace(/^Error:\s*/, '') : String(e);
+  if (/insecure|SecurityError|denied|storage/i.test(m)) return '瀏覽器限制咗儲存功能，請用 Safari／Chrome 直接打開網址再試';
+  if (/NetworkError|Failed to fetch|network/i.test(m)) return '網絡有問題，請稍後再試';
+  if (IS_DEMO && /^找不到群組/.test(m)) return m + '。示範模式嘅群組只存喺建立嗰部手機' + (STORAGE_OK ? '' : '，而且呢個視窗唔准儲存，關咗頁面群組就會消失') + '；要同事加入，請先按《安裝說明》放上 Google。';
+  return m;
+};
+const isNotMember = e => errMsg(e).indexOf('NOT_MEMBER') >= 0;
+const WEEK = '日一二三四五六';
+const MEAL_NAME = { lunch: '午餐', dinner: '晚餐' };
+/* 金額（以「仙」計）：正數綠色、負數紅色 */
+const money = c => { c = Number(c) || 0; return (c < 0 ? '-' : '') + '$' + (Math.abs(c) / 100).toFixed(2).replace(/\.00$/, ''); };
+const signed = c => (c > 0 ? '+' : '') + money(c);
+const balCls = c => c > 0 ? 'pos' : c < 0 ? 'neg' : 'zero';
+const dollars = c => (Number(c) || 0) ? ((c / 100).toFixed(2).replace(/\.00$/, '')) : '0';
+const parseAmt = v => { const t = String(v || '').replace(/[$,\s]/g, ''); return /^\d+(\.\d{1,2})?$/.test(t) ? Math.round(Number(t) * 100) : NaN; };
+const TX_ICON = { '伙食': '🍚', '伙食退款': '↩️', '增值': '💵', '調整': '🛠️', '轉賬': '🔁', '飲品': '🥤', '撤銷': '↩️' };
+const RANKS = [
+  ['FN'], ['SFN'], ['PFN'], ['PSO'], ['SO'], ['SSO'], ['ADO'], ['DO'], ['SDO'], ['DCFO'], ['CFO'],
+  ['OTHER', '其他（自行輸入）']
+];
+
+let CFG = null, CODE = '', G = null, ME = null, TAB = 'me', DATE = '', LAST = null, JOIN_CODE = '', CANT_IS_ME = true;
+let ACC = null, ACCS = null, DRK = null, DADM = null, PENDING_TAB = '';
+let TF_MODE = 'collect', TU_KIND = 'topup', TU_SIGN = 1, DEDIT = [], DEDIT_DIRTY = false, SET_DIRTY = false, HIST_ALL = false, REC_ALL = false;
+const pinKey = () => 'meal_pin_' + CODE;
+const getPin = () => SS.get(pinKey());
+const auth = () => ({ number: ME ? ME.number : '', pin: getPin() });
+
+function toast(msg) {
+  const t = $('toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), msg.length > 30 ? 7000 : 2400);
+}
+function busy(on) { $('app').classList.toggle('loading', on); }
+function dateLabel(d, word) {
+  const [y, m, dd] = d.split('-').map(Number);
+  return `${word ? word + ' ' : ''}${m}/${dd}（${WEEK[new Date(y, m - 1, dd).getDay()]}）`;
+}
+const dateWord = d => d === CFG.today ? '今日' : d === CFG.tomorrow ? '明日' : '';
+function copyText(t) {
+  if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(t);
+  const ta = document.createElement('textarea'); ta.value = t; document.body.appendChild(ta);
+  ta.select(); document.execCommand('copy'); ta.remove(); return Promise.resolve();
+}
+function show(v) {
+  document.querySelectorAll('.view').forEach(x => x.classList.toggle('hidden', x.id !== 'v-' + v));
+  const main = v === 'main';
+  $('tabs').classList.toggle('hidden', !main);
+  $('switchBtn').classList.toggle('hidden', !main);
+  $('hdr').classList.toggle('withtabs', main);
+  if (!main) { $('hTitle').textContent = '🚒 伙食登記'; $('hSub').textContent = ''; }
+  window.scrollTo(0, 0);
+}
+
+/* ---- 職級／編號／姓名 欄位 ---- */
+function personHTML(p) {
+  return `
+  <div class="f"><label class="lbl">職級 Rank</label>
+    <select id="${p}Rank"><option value="">— 請揀選 —</option>${RANKS.map(([v, t]) =>
+      `<option value="${v}">${v === 'OTHER' ? t : v}</option>`).join('')}</select>
+    <input id="${p}RankOther" class="hidden mt" placeholder="輸入職級（例如英文縮寫）" maxlength="20"></div>
+  <div class="f"><label class="lbl">職員編號 Number</label><input id="${p}Num" placeholder="例如：12345" maxlength="20" autocomplete="off"></div>
+  <div class="f"><label class="lbl">姓名 Name</label><input id="${p}Name" placeholder="例如：陳大文" maxlength="30"></div>
+  <div class="preview">顯示為：<b id="${p}Prev"></b></div>`;
+}
+function initPerson(p) {
+  const sel = $(p + 'Rank');
+  sel.onchange = () => { $(p + 'RankOther').classList.toggle('hidden', sel.value !== 'OTHER'); updPrev(p); };
+  ['RankOther', 'Num', 'Name'].forEach(k => $(p + k).oninput = () => updPrev(p));
+  updPrev(p);
+}
+function fillPerson(p, v) {
+  v = v || {};
+  const known = RANKS.some(r => r[0] === v.rank && r[0] !== 'OTHER');
+  $(p + 'Rank').value = v.rank ? (known ? v.rank : 'OTHER') : '';
+  $(p + 'RankOther').value = known ? '' : (v.rank || '');
+  $(p + 'RankOther').classList.toggle('hidden', $(p + 'Rank').value !== 'OTHER');
+  $(p + 'Num').value = v.number || '';
+  $(p + 'Name').value = v.name || '';
+  updPrev(p);
+}
+function readPerson(p) {
+  const s = $(p + 'Rank').value;
+  return {
+    rank: (s === 'OTHER' ? $(p + 'RankOther').value : s).trim().toUpperCase(),
+    number: $(p + 'Num').value.trim().toUpperCase(),
+    name: $(p + 'Name').value.trim()
+  };
+}
+function updPrev(p) {
+  const x = readPerson(p);
+  $(p + 'Prev').textContent = `${x.rank || '職級'}/${x.number || '編號'}/${x.name || '姓名'}`;
+}
+function validPerson(x) {
+  if (!x.rank || !x.number || !x.name) { toast('請填寫職級、職員編號及姓名'); return false; }
+  if (/\//.test(x.rank + x.number + x.name)) { toast('資料不可以包含「/」'); return false; }
+  return true;
+}
+
+/* ---- 手機記住嘅群組 ---- */
+const savedGroups = () => LS.get('meal_groups', []);
+function rememberGroup(g, me) {
+  const list = savedGroups().filter(x => x.code !== g.code);
+  list.unshift({ code: g.code, station: g.station, team: g.team, number: me.number, me: label(me) });
+  LS.set('meal_groups', list.slice(0, 10));
+  LS.set('meal_last', g.code);
+  LS.set('meal_profile', { rank: me.rank, number: me.number, name: me.name });
+}
+function forgetGroup(code) {
+  LS.set('meal_groups', savedGroups().filter(x => x.code !== code));
+  if (LS.get('meal_last', '') === code) LS.set('meal_last', '');
+}
+
+/* ================= 頁面 ================= */
+function showWelcome() {
+  ME = null; CODE = ''; PENDING_TAB = ''; setParams({}); show('welcome');
+  const list = savedGroups(), box = $('myGroups');
+  box.innerHTML = list.length ? `<div class="card"><h3>我的群組</h3>${list.map(x => `
+    <div class="gitem" data-code="${esc(x.code)}">
+      <div><b>${esc(x.station)} · ${esc(x.team)}</b><small>${esc(x.me)}　#${esc(x.code)}</small></div>
+      <button class="x" data-forget="${esc(x.code)}">✕</button>
+    </div>`).join('')}</div>` : '';
+  box.querySelectorAll('.gitem').forEach(el => el.onclick = e => {
+    const f = e.target.dataset.forget;
+    if (f) { if (confirm('喺呢部手機移除呢個群組？')) { forgetGroup(f); showWelcome(); } return; }
+    const x = list.find(y => y.code === el.dataset.code);
+    busy(true);
+    enterGroup(x.code, x.number).catch(err => onEnterFail(err, x.code)).finally(() => busy(false));
+  });
+}
+
+async function showJoin(code) {
+  busy(true);
+  try {
+    const g = await api('getGroupInfo', code);
+    JOIN_CODE = g.code;
+    $('joinName').textContent = `${g.station} · ${g.team}`;
+    $('joinCodeShow').textContent = '群組編號 ' + g.code;
+    fillPerson('j', (ME && CODE === g.code) ? ME : LS.get('meal_profile', null));
+    show('join');
+  } catch (e) { toast(errMsg(e)); showWelcome(); }
+  finally { busy(false); }
+}
+
+async function enterGroup(code, number) {
+  const h = await api('getHome', code, number, CFG.today);
+  CODE = h.group.code; G = h.group; ME = h.me;
+  rememberGroup(G, ME);
+  setParams({ g: CODE, n: ME.number });
+  show('main');
+  $('hTitle').textContent = `🚒 ${G.station} · ${G.team}`;
+  $('hSub').textContent = label(ME);
+  DATE = CFG.today; TAB = 'me'; LAST = null; MODAL_ALERT = null;
+  $('alertModal').classList.add('hidden');
+  setTab('me', false);
+  buildDateSeg();
+  renderCanteen(h.canteen);
+  renderMine(h);
+  HIST_ALL = REC_ALL = DEDIT_DIRTY = SET_DIRTY = false; ACC = ACCS = DRK = DADM = null;
+  $('qrWrap').dataset.url = '';
+  if (PENDING_TAB) { const t = PENDING_TAB; PENDING_TAB = ''; setTab(t); }
+}
+function onEnterFail(e, code) {
+  if (isNotMember(e)) { forgetGroup(code); toast('你未加入或已被移出呢個群組，請重新登記'); showJoin(code); }
+  else { toast(errMsg(e)); showWelcome(); }
+}
+
+function inviteUrl() { return CFG.url + (CFG.url.indexOf('?') >= 0 ? '&' : '?') + 'g=' + CODE; }
+function inviteText() {
+  return `🚒 ${G.station} · ${G.team} 伙食登記\n撳以下連結加入，填寫職級／編號／姓名即可：\n${inviteUrl()}\n（群組編號：${CODE}）`;
+}
+const waHref = () => 'https://wa.me/?text=' + encodeURIComponent(inviteText());
+function showCreated() {
+  $('crName').textContent = `${G.station} · ${G.team}`;
+  $('crCode').textContent = CODE;
+  $('crWa').href = waHref();
+  show('created');
+}
+
+/* ---- 群組主頁 ---- */
+function setTab(t, doRefresh = true) {
+  TAB = t;
+  document.querySelectorAll('.tab').forEach(x => x.classList.toggle('on', x.dataset.tab === t));
+  ['me', 'sum', 'acc', 'drink', 'mgr'].forEach(k => $('t-' + k).classList.toggle('hidden', k !== t));
+  const isMoney = t === 'acc' || t === 'drink';
+  $('dateCard').classList.toggle('hidden', isMoney);
+  $('canteenBar').classList.toggle('hidden', isMoney);
+  if (doRefresh) refresh();
+}
+function buildDateSeg() {
+  const el = $('dateSeg'); el.innerHTML = '';
+  [[CFG.today, '今日'], [CFG.tomorrow, '明日']].forEach(([d, w]) => {
+    const b = document.createElement('button');
+    b.textContent = dateLabel(d, w);
+    if (d === DATE) b.className = 'on';
+    b.onclick = () => { DATE = d; buildDateSeg(); refresh(); };
+    el.appendChild(b);
+  });
+}
+async function refresh() {
+  if (!ME) return;
+  $('v-main').classList.add('loading');
+  try {
+    if (TAB === 'me') {
+      const h = await api('getHome', CODE, ME.number, DATE);
+      G = h.group; renderCanteen(h.canteen); renderMine(h);
+    } else if (TAB === 'acc') {
+      await loadAcc();
+    } else if (TAB === 'drink') {
+      await loadDrink();
+    } else {
+      const s = await api('getSummary', CODE, auth(), DATE);
+      LAST = s; G = s.group; renderCanteen(s.canteen);
+      renderAlert(s.alert, s.alert ? !!s.acks[ME.number] : true, s.date);
+      if (TAB === 'sum') renderSum(s); else renderMgr(s);
+    }
+  } catch (e) {
+    if (isNotMember(e)) onEnterFail(e, CODE); else toast(errMsg(e));
+  } finally { $('v-main').classList.remove('loading'); }
+}
+function renderCanteen(c) {
+  const bar = $('canteenBar'), w = dateWord(DATE);
+  bar.classList.toggle('unset', !c);
+  bar.innerHTML = c
+    ? `👨‍🍳 ${w} Canteen 負責人：<b>${esc(label(c))}</b>${ME && c.number === ME.number ? ' <span class="me">（你）</span>' : ''}`
+    : `👨‍🍳 ${w} Canteen 負責人：<b>未設定</b> <span class="muted">（可喺「管理」設定）</span>`;
+}
+
+function balMiniHTML(c) {
+  return `<span>💳 我的戶口結餘</span><span><b class="${balCls(c)}">${money(c)}</b> <span class="go">${c < 0 ? '請增值 ›' : '詳情 ›'}</span></span>`;
+}
+function setBalMini(el, c) { el.innerHTML = balMiniHTML(c); el.classList.toggle('neg-bg', c < 0); }
+function renderMine(h) {
+  renderAlert(h.alert, h.acked, h.date);
+  if (h.balance != null) setBalMini($('balMini'), h.balance);
+  const box = $('meals'); box.innerHTML = '';
+  const q = document.createElement('div'); q.className = 'qtitle';
+  q.textContent = `${dateLabel(DATE, dateWord(DATE))}：你會唔會報飯？`;
+  box.appendChild(q);
+  ['lunch', 'dinner'].forEach(meal => {
+    const v = h.rec[meal], closed = h.closed[meal], cut = G.cutoff[meal];
+    const c = document.createElement('div'); c.className = 'card';
+    c.innerHTML = `
+      <div class="meal-h"><b>${MEAL_NAME[meal]}報飯</b><span>${cut ? '截止 ' + cut : '不設截止'}</span></div>
+      <div class="choice">
+        <button class="eat ${v === '是' ? 'on' : ''}" ${closed ? 'disabled' : ''}>✅ 是</button>
+        <button class="no ${v === '否' ? 'on' : ''}" ${closed ? 'disabled' : ''}>❌ 否</button>
+      </div>
+      <div class="status ${closed || !v ? 'warn' : ''}">${
+        closed ? '已截止' + (v ? '（你揀咗：' + v + '）' : '（未有回覆）') + '，如需更改請聯絡 Canteen 負責人'
+        : v === '是' ? '✅ 已報飯' : v === '否' ? '已登記：唔報飯' : '⚠️ 未回覆'}</div>`;
+    const [yes, no] = c.querySelectorAll('.choice button');
+    yes.onclick = () => saveMine(meal, '是');
+    no.onclick = () => saveMine(meal, '否');
+    box.appendChild(c);
+  });
+}
+async function saveMine(meal, value) {
+  $('v-main').classList.add('loading');
+  try {
+    const h = await api('saveMine', CODE, ME.number, DATE, meal, value);
+    renderCanteen(h.canteen); renderMine(h);
+    toast(`已登記：${MEAL_NAME[meal]}報飯「${value}」`);
+  } catch (e) { toast(errMsg(e)); refresh(); }
+  finally { $('v-main').classList.remove('loading'); }
+}
+
+function pill(r, meal, can) {
+  const v = r[meal], cls = v === '是' ? 'eat' : v === '否' ? 'no' : 'none';
+  return `<span class="pill ${cls} ${can ? 'click' : ''}" data-num="${esc(r.number)}" data-meal="${meal}" data-v="${esc(v)}">${esc(v || '未回覆')}</span>`;
+}
+function counts(s) {
+  const c = { L: 0, D: 0, uL: 0, uD: 0, U: 0 };
+  s.rows.forEach(r => {
+    if (r.lunch === '是') c.L++; if (r.dinner === '是') c.D++;
+    if (!r.lunch) c.uL++; if (!r.dinner) c.uD++; if (!r.lunch || !r.dinner) c.U++;
+  });
+  return c;
+}
+function renderSum(s) {
+  const c = counts(s);
+  $('sL').textContent = c.L; $('sD').textContent = c.D;
+  $('sU').textContent = c.U ? `⚠️ 仲有 ${c.U} 人未回覆（午餐 ${c.uL}、晚餐 ${c.uD}）` : '✅ 全部人已回覆';
+  $('tbody').innerHTML = s.rows.map(r => `<tr>
+      <td><div class="nm">${esc(r.name)}${s.canteen && s.canteen.number === r.number ? ' <span class="tag">Canteen</span>' : ''}</div>
+          <div class="rk">${esc(r.rank)}/${esc(r.number)}</div></td>
+      <td>${pill(r, 'lunch', s.isManager)}</td><td>${pill(r, 'dinner', s.isManager)}</td></tr>`).join('')
+    || '<tr><td colspan="3" class="muted">未有成員</td></tr>';
+  $('sumHint').textContent = s.isManager
+    ? '你係 Canteen 負責人：撳「是／否／未回覆」可以代同事更改（不受截止時間限制）。'
+    : '只有 Canteen 負責人可以代同事更改。';
+  if (!s.isManager) return;
+  $('tbody').querySelectorAll('.pill').forEach(p => p.onclick = async () => {
+    const next = p.dataset.v === '' ? '是' : p.dataset.v === '是' ? '否' : '';
+    const who = s.rows.find(r => r.number === p.dataset.num);
+    $('v-main').classList.add('loading');
+    try {
+      const s2 = await api('adminSave', CODE, auth(), DATE, p.dataset.num, p.dataset.meal, next);
+      LAST = s2; renderSum(s2);
+      toast(`已將 ${who ? who.name : ''} ${MEAL_NAME[p.dataset.meal]}報飯改為：${next || '未回覆'}`);
+    } catch (e) { toast(errMsg(e)); }
+    finally { $('v-main').classList.remove('loading'); }
+  });
+}
+function cookText(s) {
+  const c = counts(s);
+  let t = `【${G.station} · ${G.team}】${dateLabel(s.date, dateWord(s.date))}\n🍚 午餐：${c.L} 位\n🍚 晚餐：${c.D} 位`;
+  if (c.uL || c.uD) t += `\n（未回覆：午餐 ${c.uL} 位、晚餐 ${c.uD} 位）`;
+  if (s.canteen) t += `\nCanteen 負責人：${label(s.canteen)}`;
+  return t;
+}
+function summaryText(s) {
+  const eL = s.rows.filter(r => r.lunch === '是'), eD = s.rows.filter(r => r.dinner === '是');
+  const nL = s.rows.filter(r => !r.lunch), nD = s.rows.filter(r => !r.dinner);
+  const list = a => a.map(label).join('\n') || '—';
+  let t = `【${G.station} · ${G.team}】${dateLabel(s.date, dateWord(s.date))} 報飯\n`;
+  t += `👨‍🍳 Canteen：${s.canteen ? label(s.canteen) : '未設定'}\n\n`;
+  t += `🍚 午餐：${eL.length} 人\n${list(eL)}\n\n🍚 晚餐：${eD.length} 人\n${list(eD)}\n`;
+  if (nL.length) t += `\n⚠️ 午餐未回覆（${nL.length}）：\n${list(nL)}\n`;
+  if (nD.length) t += `\n⚠️ 晚餐未回覆（${nD.length}）：\n${list(nD)}\n`;
+  return t.trim();
+}
+
+/* ---- 警告 ---- */
+const AL_TPL = {
+  '今日頂更廚司': '今日由頂更廚司負責煮食，請各當值人員盡快報飯，並留意開飯時間及餸菜安排或有更改。',
+  '開飯時間更改': '今日開飯時間有更改，請留意 Canteen 負責人通知。',
+  '其他': ''
+};
+let MODAL_ALERT = null;
+function renderAlert(a, acked, date) {
+  const bar = $('alertBar');
+  if (!a) { bar.classList.add('hidden'); return; }
+  bar.classList.remove('hidden');
+  bar.classList.toggle('unack', !acked);
+  bar.innerHTML = `<div class="stripe"></div><div class="in">
+    <div class="ab-t">⚠️ 警告：${esc(a.type)}</div>
+    ${a.message ? `<div class="ab-m">${esc(a.message)}</div>` : ''}
+    <div class="ab-f">${esc(a.by)}　${esc(String(a.time).slice(5))}　${acked ? '· 你已確認 ✓' : '· <b>未確認</b>'}</div></div>`;
+  if (!acked) showAlertModal(a, date);
+}
+function showAlertModal(a, date) {
+  if (MODAL_ALERT && MODAL_ALERT.id === a.id && !$('alertModal').classList.contains('hidden')) return;
+  MODAL_ALERT = Object.assign({ date }, a);
+  $('amType').textContent = a.type;
+  $('amMsg').textContent = a.message || '';
+  $('amBy').textContent = `${dateLabel(date, dateWord(date))}　由 ${a.by} 發出（${String(a.time).slice(11)}）`;
+  $('alertModal').classList.remove('hidden');
+  try { if (navigator.vibrate) navigator.vibrate([400, 150, 400, 150, 800]); } catch (e) {}
+  beep();
+}
+function beep() {
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+    const ctx = new AC();
+    [0, 0.35, 0.7].forEach(t => {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = 'square'; o.frequency.value = 880; g.gain.value = 0.12;
+      o.connect(g); g.connect(ctx.destination);
+      o.start(ctx.currentTime + t); o.stop(ctx.currentTime + t + 0.2);
+    });
+    setTimeout(() => ctx.close(), 1500);
+  } catch (e) {}
+}
+function alertShareText(a, date) {
+  return `⚠️【警告】${G.station} · ${G.team}\n${dateLabel(date, dateWord(date))}：${a.type}\n${a.message ? a.message + '\n' : ''}請打開伙食登記 App 撳「我已知悉」：\n${inviteUrl()}`;
+}
+function renderAlertMgr(s) {
+  const a = s.alert, st = $('alStatus');
+  $('alDate').textContent = '· ' + dateLabel(s.date, dateWord(s.date));
+  $('alForm').classList.toggle('hidden', !!a);
+  if (!a) {
+    st.innerHTML = '';
+    if (!$('alMsg').value) $('alMsg').value = AL_TPL[$('alType').value] || '';
+    return;
+  }
+  const pend = s.rows.filter(r => !s.acks[r.number]);
+  const ok = s.rows.length - pend.length;
+  st.innerHTML = `<div class="alact">
+      <b>⚠️ 已發出：${esc(a.type)}</b>　<span class="muted">${esc(String(a.time).slice(11))}</span>
+      ${a.message ? `<div>${esc(a.message)}</div>` : ''}
+      <div style="margin-top:6px"><b>已確認 ${ok} / ${s.rows.length} 人</b></div>
+      ${pend.length ? `<div class="pending">未確認：${pend.map(r => esc(label(r))).join('、')}</div>` : '<div>✅ 全部人已確認</div>'}
+    </div>
+    <a class="btn wa" id="alWa" target="_blank" rel="noopener">📤 同時發 WhatsApp</a>
+    <div class="row" style="margin-top:10px">
+      <button class="btn danger" id="alAgain">🔁 再次提醒</button>
+      <button class="btn sec" id="alClear">撤銷警告</button>
+    </div><div class="gap"></div>`;
+  $('alWa').href = 'https://wa.me/?text=' + encodeURIComponent(alertShareText(a, s.date));
+  $('alAgain').onclick = () => {
+    if (!confirm('再次發出警告？所有人要重新撳「我已知悉」。')) return;
+    doAlert('sendAlert', a.type, a.message);
+  };
+  $('alClear').onclick = () => { if (confirm('撤銷呢個警告？')) doAlert('clearAlert'); };
+}
+async function doAlert(fn, type, msg) {
+  $('v-main').classList.add('loading');
+  try {
+    const s = fn === 'sendAlert' ? await api('sendAlert', CODE, auth(), DATE, type, msg) : await api('clearAlert', CODE, auth(), DATE);
+    LAST = s; renderMgr(s); renderAlert(s.alert, true, s.date);
+    toast(fn === 'sendAlert' ? '🚨 警告已發出' : '已撤銷警告');
+  } catch (e) { toast(errMsg(e)); }
+  finally { $('v-main').classList.remove('loading'); }
+}
+
+function renderMgr(s) {
+  $('mgrLock').classList.toggle('hidden', s.isManager);
+  $('mgrBox').classList.toggle('hidden', !s.isManager);
+  if (!s.isManager) return;
+  renderAlertMgr(s);
+  fillSettings();
+  $('mgrDateLbl').textContent = dateLabel(DATE, dateWord(DATE)) + '：';
+  const sel = $('mCant');
+  sel.innerHTML = s.rows.map(r => `<option value="${esc(r.number)}">${esc(label(r))}</option>`).join('')
+    + '<option value="__manual">其他人（手動輸入）</option>';
+  const cur = s.canteen && s.rows.some(r => r.number === s.canteen.number) ? s.canteen.number : ME.number;
+  sel.value = s.rows.some(r => r.number === cur) ? cur : '__manual';
+  $('mManual').classList.toggle('hidden', sel.value !== '__manual');
+  $('mCode').textContent = CODE;
+  $('mWa').href = waHref();
+  $('mCount').textContent = s.rows.length;
+  $('mList').innerHTML = s.rows.map(r => `<div class="mrow">
+      <span>${esc(label(r))}${r.number === ME.number ? ' <small class="muted">（你）</small>' : ''}${s.canteen && s.canteen.number === r.number ? ' <span class="tag">Canteen</span>' : ''}</span>
+      ${r.number === ME.number ? '' : `<button class="x" data-del="${esc(r.number)}">移除</button>`}</div>`).join('');
+  $('mList').querySelectorAll('[data-del]').forEach(b => b.onclick = async () => {
+    const r = s.rows.find(x => x.number === b.dataset.del);
+    if (!confirm(`將 ${label(r)} 移出群組？`)) return;
+    try { const s2 = await api('removeMember', CODE, auth(), DATE, r.number); LAST = s2; renderMgr(s2); toast('已移除'); }
+    catch (e) { toast(errMsg(e)); }
+  });
+}
+
+/* ================= 戶口 ================= */
+function txHTML(t, who) {
+  const owner = who || label(ME);
+  const by = t.by && t.by !== '系統自動扣數' && t.by !== owner ? ' · 經手：' + esc(t.by) : '';
+  return `<div class="tx ${t.reversed ? 'rev' : ''}">
+    <div><div class="tn">${TX_ICON[t.type] || '•'} ${who ? `<b>${esc(who)}</b><br>` : ''}${esc(t.note || t.type)}</div>
+      <div class="tm">${esc(String(t.time).slice(5).replace('-', '/'))} · ${esc(t.type)}${by}${t.reversed ? ' · <b>已撤銷</b>' : ''}</div></div>
+    <div><div class="ta ${balCls(t.amount)}">${signed(t.amount)}</div>
+      ${t.canUndo ? `<button class="x undo" data-undo="${esc(t.id)}">撤銷</button>` : ''}</div></div>`;
+}
+function txList(box, list, o) {
+  const lim = o.all ? list.length : (o.limit || 15);
+  box.innerHTML = list.length
+    ? list.slice(0, lim).map(t => txHTML(t, o.who ? (t.who || t.number) : '')).join('') +
+      (list.length > lim ? `<button class="more">顯示更多（共 ${list.length} 筆）</button>` : '')
+    : `<div class="muted">${o.empty || '未有記錄'}</div>`;
+  const m = box.querySelector('.more'); if (m) m.onclick = o.onMore;
+  box.querySelectorAll('[data-undo]').forEach(b => b.onclick = () => doUndo(b.dataset.undo));
+}
+async function doUndo(id) {
+  if (!confirm('撤銷呢筆記錄？\n（轉賬會連對方嗰邊一齊撤銷）')) return;
+  $('v-main').classList.add('loading');
+  try { await api('undoTx', CODE, auth(), id); toast('已撤銷'); await refresh(); }
+  catch (e) { toast(errMsg(e)); $('v-main').classList.remove('loading'); }
+}
+
+async function loadAcc() {
+  const a = await api('getAccount', CODE, ME.number);
+  G = a.group; renderAcc(a);
+  const mgr = a.isManager || !!getPin();
+  $('aNotMgr').classList.toggle('hidden', mgr);
+  if (!mgr) { $('accMgr').classList.add('hidden'); return; }
+  try { renderAccMgr(await api('getAccounts', CODE, auth())); $('accMgr').classList.remove('hidden'); }
+  catch (e) { $('accMgr').classList.add('hidden'); $('aNotMgr').classList.remove('hidden'); }
+}
+function renderAcc(a) {
+  ACC = a;
+  const b = $('aBal'); b.textContent = money(a.balance); b.className = 'bv ' + balCls(a.balance);
+  $('aWarn').innerHTML = a.balance < 0 ? `<span class="bw">⚠️ 欠款 ${money(-a.balance)}，請搵 Canteen 負責人增值</span>` : '';
+  const pr = G.price || {}, ca = G.chargeAt || {};
+  $('aInfo').innerHTML = (pr.lunch || pr.dinner)
+    ? `伙食：午餐 ${money(pr.lunch)}（${esc(ca.lunch)} 扣數）／晚餐 ${money(pr.dinner)}（${esc(ca.dinner)} 扣數）<br>報飯「是」到時間會自動扣錢；之後改做「否」會自動退返。`
+    : '負責人未設定伙食價錢（暫時唔會自動扣伙食錢）。';
+  const sel = $('tfWho'), cur = sel.value;
+  sel.innerHTML = '<option value="">— 請揀選同事 —</option>' +
+    a.members.map(m => `<option value="${esc(m.number)}">${esc(m.label)}</option>`).join('');
+  if (a.members.some(m => m.number === cur)) sel.value = cur;
+  updTf();
+  txList($('aHist'), a.history, { all: HIST_ALL, limit: 15, empty: '未有記錄', onMore: () => { HIST_ALL = true; renderAcc(ACC); } });
+}
+function setTfMode(m) {
+  TF_MODE = m;
+  [...$('tfSeg').children].forEach(x => x.classList.toggle('on', x.dataset.mode === m));
+  $('tfBtn').textContent = m === 'collect' ? '確認收數' : '確認轉賬';
+  updTf();
+}
+function updTf() {
+  const who = ACC && ACC.members.find(m => m.number === $('tfWho').value);
+  const c = parseAmt($('tfAmt').value), why = $('tfWhy').value.trim(), el = $('tfPrev');
+  if (!who || !(c > 0)) { el.innerHTML = '揀同事、輸入金額後，呢度會顯示結果'; return; }
+  el.innerHTML = (TF_MODE === 'collect'
+    ? `你 <b class="pos">+${money(c)}</b>　·　${esc(who.label)} <b class="neg">-${money(c)}</b><br>（對方欠你：由對方戶口轉入你戶口）`
+    : `你 <b class="neg">-${money(c)}</b>　·　${esc(who.label)} <b class="pos">+${money(c)}</b><br>（你畀對方：由你戶口轉去對方戶口）`) +
+    (why ? `<br>原因：${esc(why)}` : '<br><span class="neg">⚠️ 請寫原因</span>');
+}
+async function doTransfer() {
+  const who = ACC && ACC.members.find(m => m.number === $('tfWho').value);
+  const c = parseAmt($('tfAmt').value), why = $('tfWhy').value.trim();
+  if (!who) return toast('請揀選同事');
+  if (!(c > 0)) return toast('請輸入正確金額（例如 35 或 12.5）');
+  if (why.length < 2) return toast('請寫明轉賬原因');
+  const q = TF_MODE === 'collect'
+    ? `確認向 ${who.label} 收 ${money(c)}？\n（佢戶口扣 ${money(c)}，你戶口加 ${money(c)}）`
+    : `確認轉 ${money(c)} 畀 ${who.label}？\n（你戶口扣 ${money(c)}，佢戶口加 ${money(c)}）`;
+  if (!confirm(q + '\n原因：' + why)) return;
+  $('v-main').classList.add('loading');
+  try {
+    const a = await api('transfer', CODE, ME.number, who.number, dollars(c), TF_MODE, why);
+    $('tfAmt').value = ''; $('tfWhy').value = ''; renderAcc(a);
+    toast(TF_MODE === 'collect' ? `已向 ${who.label} 收 ${money(c)}` : `已轉 ${money(c)} 畀 ${who.label}`);
+    if (!$('accMgr').classList.contains('hidden')) api('getAccounts', CODE, auth()).then(renderAccMgr).catch(() => {});
+  } catch (e) { toast(errMsg(e)); }
+  finally { $('v-main').classList.remove('loading'); }
+}
+
+/* ---- 負責人：全隊結餘、增值 ---- */
+function renderAccMgr(m) {
+  ACCS = m;
+  const rows = m.rows.slice().sort((a, b) => a.balance - b.balance || a.label.localeCompare(b.label));
+  const total = rows.reduce((t, r) => t + r.balance, 0), owe = rows.filter(r => r.balance < 0);
+  const oweSum = owe.reduce((t, r) => t + r.balance, 0);
+  $('amSum').innerHTML = `<div><b class="${balCls(total)}">${money(total)}</b><small>全隊總結餘</small></div>
+    <div><b class="${owe.length ? 'neg' : 'zero'}">${owe.length}</b><small>人欠款</small></div>
+    <div><b class="${balCls(oweSum)}">${money(oweSum)}</b><small>欠款合共</small></div>`;
+  $('amList').innerHTML = rows.map(r => `<div class="brow" data-num="${esc(r.number)}"${r.left ? ' data-left="1"' : ''}>
+      <span>${esc(r.label)}${r.number === ME.number ? ' <small class="muted">（你）</small>' : ''}</span><b class="${balCls(r.balance)}">${money(r.balance)}</b></div>`).join('')
+    || '<div class="muted">未有成員</div>';
+  $('amList').querySelectorAll('.brow').forEach(el => el.onclick = () => {
+    if (el.dataset.left) return toast('呢位同事已經唔喺群組，要重新加入先可以增值');
+    setTuKind('topup'); $('tuWho').value = el.dataset.num; updTu();
+    $('tuCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    setTimeout(() => $('tuAmt').focus(), 450);
+  });
+  $('amWa').href = 'https://wa.me/?text=' + encodeURIComponent(chaseText());
+  const sel = $('tuWho'), cur = sel.value;
+  sel.innerHTML = '<option value="">— 請揀選同事 —</option>' + m.rows.filter(r => !r.left)
+    .map(r => `<option value="${esc(r.number)}">${esc(r.label)}（${money(r.balance)}）</option>`).join('');
+  if (m.rows.some(r => r.number === cur && !r.left)) sel.value = cur;
+  updTu();
+  txList($('amRecent'), m.recent, { who: true, all: REC_ALL, limit: 20, empty: '未有記錄', onMore: () => { REC_ALL = true; renderAccMgr(ACCS); } });
+}
+function chaseText() {
+  const owe = ACCS.rows.filter(r => r.balance < 0).sort((a, b) => a.balance - b.balance);
+  if (!owe.length) return `【${G.station} · ${G.team}】Canteen 戶口：冇人欠款 👍`;
+  const sum = owe.reduce((t, r) => t + r.balance, 0);
+  return `【${G.station} · ${G.team}】Canteen 戶口追數（${dateLabel(CFG.today)}）\n以下同事戶口已經係負數，請盡快搵 Canteen 負責人增值 🙏\n\n` +
+    owe.map(r => `${r.label}：${money(r.balance)}`).join('\n') + `\n\n共 ${owe.length} 人，合共 ${money(sum)}\n睇自己結餘：${inviteUrl()}`;
+}
+function setTuKind(k) {
+  TU_KIND = k;
+  [...$('tuSeg').children].forEach(b => b.classList.toggle('on', b.dataset.k === k));
+  $('tuSignBox').classList.toggle('hidden', k !== 'adjust');
+  $('tuNoteLbl').textContent = k === 'adjust' ? '原因（必須填寫）' : '備註（可留空）';
+  $('tuNote').placeholder = k === 'adjust' ? '例如：5/12 晚餐報錯，退返' : '例如：現金';
+  $('tuBtn').textContent = k === 'adjust' ? '確認調整' : '確認增值';
+  updTu();
+}
+function setTuSign(v) {
+  TU_SIGN = v;
+  [...$('tuSign').children].forEach(b => b.classList.toggle('on', Number(b.dataset.s) === v));
+  updTu();
+}
+function updTu() {
+  const r = ACCS && ACCS.rows.find(x => x.number === $('tuWho').value && !x.left);
+  const c = parseAmt($('tuAmt').value), el = $('tuPrev');
+  if (!r || !(c > 0)) { el.innerHTML = '揀同事、輸入金額後，呢度會顯示結果'; return; }
+  const d = TU_KIND === 'adjust' ? TU_SIGN * c : c, after = r.balance + d;
+  el.innerHTML = `${esc(r.label)}<br>而家 <b class="${balCls(r.balance)}">${money(r.balance)}</b> → ${TU_KIND === 'adjust' ? '調整' : '增值'} <b class="${balCls(d)}">${signed(d)}</b> → 之後 <b class="${balCls(after)}">${money(after)}</b>`;
+}
+async function doTopUp() {
+  const r = ACCS && ACCS.rows.find(x => x.number === $('tuWho').value && !x.left);
+  const c = parseAmt($('tuAmt').value), note = $('tuNote').value.trim(), adj = TU_KIND === 'adjust';
+  if (!r) return toast('請揀選同事');
+  if (!(c > 0)) return toast('請輸入正確金額（例如 200 或 12.5）');
+  if (adj && note.length < 2) return toast('調整請寫明原因');
+  const d = adj ? TU_SIGN * c : c;
+  if (!confirm(`${adj ? '調整' : '增值'}：${r.label}\n${signed(d)}（之後結餘 ${money(r.balance + d)}）${note ? '\n' + note : ''}`)) return;
+  $('v-main').classList.add('loading');
+  try {
+    const m = await api('topUp', CODE, auth(), r.number, (d < 0 ? '-' : '') + dollars(Math.abs(d)), note, TU_KIND);
+    $('tuAmt').value = ''; $('tuNote').value = '';
+    renderAccMgr(m);
+    toast(`已${adj ? '調整' : '增值'}：${r.label} ${signed(d)}`);
+    if (r.number === ME.number) api('getAccount', CODE, ME.number).then(renderAcc).catch(() => {});
+  } catch (e) { toast(errMsg(e)); }
+  finally { $('v-main').classList.remove('loading'); }
+}
+
+/* ---- 負責人：伙食價錢及扣數時間 ---- */
+function fillSettings() {
+  if (SET_DIRTY || !G || !G.price) return;
+  $('sLP').value = dollars(G.price.lunch); $('sDP').value = dollars(G.price.dinner);
+  $('sLC').value = (G.chargeAt && G.chargeAt.lunch) || '14:00'; $('sDC').value = (G.chargeAt && G.chargeAt.dinner) || '20:00';
+  $('sLX').value = G.cutoff.lunch || ''; $('sDX').value = G.cutoff.dinner || '';
+}
+async function saveSettingsUI() {
+  const lp = $('sLP').value.trim() || '0', dp = $('sDP').value.trim() || '0';
+  if (isNaN(parseAmt(lp)) || isNaN(parseAmt(dp))) return toast('價錢要係數字（例如 30 或 28.5）');
+  const d = { lunchPrice: lp, dinnerPrice: dp, lunchCharge: $('sLC').value, dinnerCharge: $('sDC').value, lunchCut: $('sLX').value, dinnerCut: $('sDX').value };
+  $('v-main').classList.add('loading');
+  try {
+    G = await api('saveSettings', CODE, auth(), d); SET_DIRTY = false; fillSettings();
+    toast(`已儲存：午餐 ${money(G.price.lunch)}（${G.chargeAt.lunch} 扣數）、晚餐 ${money(G.price.dinner)}（${G.chargeAt.dinner} 扣數）`);
+  } catch (e) { toast(errMsg(e)); }
+  finally { $('v-main').classList.remove('loading'); }
+}
+
+/* ================= 雪櫃飲品 ================= */
+const drinkIcon = n => /咖啡|coffee/i.test(n) ? '☕' : /茶|tea/i.test(n) ? '🍵' : /奶|milk/i.test(n) ? '🥛' : /汁|juice/i.test(n) ? '🧃' : /水|water/i.test(n) && !/汽水|梳打/.test(n) ? '💧' : '🥤';
+async function loadDrink() {
+  const d = await api('getDrinks', CODE, ME.number);
+  G = d.group; renderDrinks(d);
+  const mgr = d.isManager || !!getPin();
+  if (!mgr) { $('drinkMgr').classList.add('hidden'); return; }
+  try { renderDrinkMgr(await api('getDrinkAdmin', CODE, auth())); $('drinkMgr').classList.remove('hidden'); }
+  catch (e) { $('drinkMgr').classList.add('hidden'); }
+}
+function renderDrinks(d) {
+  DRK = d;
+  setBalMini($('dBal'), d.balance);
+  const g = $('dGrid');
+  g.innerHTML = d.drinks.length ? d.drinks.map(x => {
+    const out = x.stock !== null && x.stock <= 0;
+    return `<button class="dbtn ${out ? 'out' : ''}" data-id="${esc(x.id)}">
+      <div class="di">${drinkIcon(x.name)}</div><div class="dn">${esc(x.name)}</div>
+      <div class="dp">${x.price ? money(x.price) : '免費'}</div>
+      <div class="ds">${x.stock === null ? '未點數' : out ? '冇貨' : '雪櫃剩 ' + x.stock + ' 支'}</div></button>`;
+  }).join('') : `<div class="muted" style="grid-column:1/-1">${d.isManager || getPin() ? '未有飲品：請喺下面「飲品清單及價錢」加入。' : 'Canteen 負責人未加入飲品。'}</div>`;
+  g.querySelectorAll('.dbtn').forEach(b => b.onclick = () => takeDrinkUI(d.drinks.find(x => x.id === b.dataset.id)));
+  txList($('dMine'), d.today, { limit: 50, empty: '今日未攞過飲品' });
+}
+async function takeDrinkUI(x) {
+  if (!x) return;
+  const out = x.stock !== null && x.stock <= 0;
+  const q = (out ? `系統顯示「${x.name}」已經冇貨（可能未更新點數）。\n確定攞咗一支？` : `攞一支「${x.name}」？`) +
+    (x.price ? `\n會喺你戶口扣 ${money(x.price)}` : '\n（免費）');
+  if (!confirm(q)) return;
+  $('v-main').classList.add('loading');
+  try {
+    const d = await api('takeDrink', CODE, ME.number, x.id);
+    renderDrinks(d);
+    toast(`已記錄：${x.name}${x.price ? '（' + signed(-x.price) + '）' : ''}，結餘 ${money(d.balance)}`);
+    if (!$('drinkMgr').classList.contains('hidden')) api('getDrinkAdmin', CODE, auth()).then(renderDrinkMgr).catch(() => {});
+  } catch (e) { toast(errMsg(e)); }
+  finally { $('v-main').classList.remove('loading'); }
+}
+const shortDT = c => c ? `${String(c.date).slice(5).replace('-', '/')} ${c.time}` : '';
+function renderDrinkMgr(m) {
+  DADM = m;
+  const act = m.drinks.filter(x => x.active);
+  const typed = {};
+  $('stkList').querySelectorAll('[data-stk]').forEach(i => { if (i.value !== '') typed[i.dataset.stk] = i.value; });
+  $('stkList').innerHTML = act.length ? act.map(x => `<div class="mrow">
+      <span><b>${esc(x.name)}</b><br><small class="muted">${x.counted ? `上次 ${esc(shortDT(x.counted))}：${x.counted.qty} 支 · 而家應剩 ${x.stock}` : '未點過數'}</small></span>
+      <input class="qty" data-stk="${esc(x.id)}" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="支數" value="${esc(typed[x.id] || '')}"></div>`).join('')
+    : '<div class="muted" style="margin-top:8px">請先喺下面「飲品清單及價錢」加入飲品。</div>';
+  $('stkBtn').classList.toggle('hidden', !act.length);
+  const st = m.drinks.filter(x => x.active || x.counted);
+  $('dStat').innerHTML = st.map(x => `<tr>
+      <td>${esc(x.name)}${x.active ? '' : ' <small class="muted">（下架）</small>'}</td>
+      <td>${x.counted ? `${x.counted.qty}<div class="rk">${esc(shortDT(x.counted))}</div>` : '—'}</td>
+      <td>${x.counted ? x.taken : '—'}</td>
+      <td>${x.stock === null ? '<span class="zero">—</span>' : `<b class="${x.stock <= 0 ? 'neg' : 'pos'}">${x.stock}</b>${x.stock > 0 && x.stock <= 3 ? ' ⚠️' : ''}`}</td></tr>`).join('')
+    || '<tr><td colspan="4" class="muted">未有飲品</td></tr>';
+  txList($('dLog'), m.today, { who: true, limit: 30, empty: '今日未有人攞飲品' });
+  if (!DEDIT_DIRTY) { DEDIT = m.drinks.map(x => ({ id: x.id, name: x.name, price: dollars(x.price), active: x.active })); renderDrinkEdit(); }
+  renderQR();
+}
+function renderDrinkEdit() {
+  const box = $('dEdit');
+  box.innerHTML = DEDIT.map((x, i) => `<div class="drow">
+      <input class="dname" data-i="${i}" data-k="name" value="${esc(x.name)}" placeholder="例如：可樂" maxlength="20">
+      <input class="dprice" data-i="${i}" data-k="price" value="${esc(x.price)}" inputmode="decimal" placeholder="0">
+      <button class="x ${x.active ? 'live' : 'off'}" data-act="${i}">${x.active ? '上架中' : '已下架'}</button></div>`).join('')
+    || '<div class="muted" style="margin-bottom:10px">未有飲品，撳「新增飲品」開始。</div>';
+  box.querySelectorAll('input').forEach(inp => inp.oninput = () => { DEDIT[inp.dataset.i][inp.dataset.k] = inp.value; DEDIT_DIRTY = true; });
+  box.querySelectorAll('[data-act]').forEach(b => b.onclick = () => { const x = DEDIT[b.dataset.act]; x.active = !x.active; DEDIT_DIRTY = true; renderDrinkEdit(); });
+}
+async function saveDrinkList() {
+  const list = DEDIT.filter(x => x.id || x.name.trim() || String(x.price).trim());
+  if (!list.length) return toast('未有飲品可以儲存');
+  for (const x of list) {
+    if (!x.name.trim()) return toast('請填寫飲品名稱');
+    if (String(x.price).trim() !== '' && isNaN(parseAmt(x.price))) return toast(`「${x.name}」價錢唔啱（例如 8 或 7.5）`);
+  }
+  $('v-main').classList.add('loading');
+  try {
+    const m = await api('saveDrinks', CODE, auth(), list.map(x => ({ id: x.id, name: x.name.trim(), price: String(x.price).trim() || '0', active: x.active })));
+    DEDIT_DIRTY = false; renderDrinkMgr(m); toast('已儲存飲品清單');
+    renderDrinks(await api('getDrinks', CODE, ME.number));
+  } catch (e) { toast(errMsg(e)); }
+  finally { $('v-main').classList.remove('loading'); }
+}
+async function saveStock() {
+  const counts = {}; let n = 0, bad = false;
+  $('stkList').querySelectorAll('[data-stk]').forEach(i => {
+    const v = i.value.trim(); if (v === '') return;
+    if (!/^\d{1,4}$/.test(v)) bad = true; counts[i.dataset.stk] = v; n++;
+  });
+  if (bad) return toast('數量要係 0 至 9999 嘅整數');
+  if (!n) return toast('請輸入最少一款飲品嘅數量');
+  if (!confirm(`儲存 ${n} 款飲品嘅點數？`)) return;
+  $('v-main').classList.add('loading');
+  try {
+    const m = await api('setStock', CODE, auth(), counts);
+    $('stkList').querySelectorAll('[data-stk]').forEach(i => { i.value = ''; });
+    renderDrinkMgr(m); toast('已儲存朝早點數');
+    renderDrinks(await api('getDrinks', CODE, ME.number));
+  } catch (e) { toast(errMsg(e)); }
+  finally { $('v-main').classList.remove('loading'); }
+}
+function drinkText() {
+  const m = DADM;
+  let t = `【${G.station} · ${G.team}】${dateLabel(CFG.today, '今日')} 雪櫃飲品\n`;
+  m.drinks.filter(x => x.active || x.counted).forEach(x => {
+    t += x.counted ? `${x.name}：點數 ${x.counted.qty}（${shortDT(x.counted)}）→ 攞咗 ${x.taken} → 剩 ${x.stock}\n` : `${x.name}：未點數\n`;
+  });
+  const live = m.today.filter(x => !x.reversed).slice().reverse();
+  return t + `\n今日記錄（${live.length} 支）：\n` + (live.map(x => `${String(x.time).slice(11)} ${x.who} ${x.note} ${money(-x.amount)}`).join('\n') || '—');
+}
+const drinkUrl = () => inviteUrl() + '&v=drink';
+function renderQR() {
+  const url = drinkUrl(), w = $('qrWrap');
+  $('qrCap').textContent = `${G.station} · ${G.team}　雪櫃飲品`;
+  if (w.dataset.url === url) return;
+  try { w.innerHTML = `<img id="qrImg" alt="雪櫃飲品二維碼" src="${QR.toCanvas(url, 320).toDataURL('image/png')}">`; w.dataset.url = url; }
+  catch (e) { w.innerHTML = `<div class="muted">${esc(errMsg(e))}</div>`; }
+}
+function printQR() {
+  const img = $('qrImg'); if (!img) return toast('未有二維碼');
+  $('printArea').innerHTML = `<h1>🥤 攞飲品請掃描</h1><h2>${esc(G.station)} · ${esc(G.team)}</h2><img src="${img.src}" alt="">
+    <p>用手機相機掃描 → 揀飲品 → 自動喺 Canteen 戶口扣錢<br>（第一次用要填職級／編號／姓名）</p>`;
+  document.body.classList.add('print-qr');
+  const done = () => document.body.classList.remove('print-qr');
+  window.addEventListener('afterprint', done, { once: true });
+  setTimeout(() => {
+    try { window.print(); } catch (e) { toast('呢個瀏覽器唔支援列印，請長按圖片儲存或者截圖'); done(); }
+  }, 60);
+}
+
+/* ================= 按鈕 ================= */
+function bindUI() {
+  document.querySelectorAll('[data-person]').forEach(el => { el.innerHTML = personHTML(el.dataset.person); initPerson(el.dataset.person); });
+  document.querySelectorAll('[data-back]').forEach(b => b.onclick = showWelcome);
+  document.querySelectorAll('.tab').forEach(t => t.onclick = () => setTab(t.dataset.tab));
+  $('switchBtn').onclick = showWelcome;
+
+  $('joinCodeBtn').onclick = () => {
+    const c = $('joinCode').value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+    if (!c) return toast('請輸入群組編號');
+    showJoin(c);
+  };
+  $('joinCode').onkeydown = e => { if (e.key === 'Enter') $('joinCodeBtn').click(); };
+  $('joinBack').onclick = () => {
+    if (ME && CODE === JOIN_CODE) { busy(true); enterGroup(CODE, ME.number).catch(e => onEnterFail(e, CODE)).finally(() => busy(false)); }
+    else showWelcome();
+  };
+  $('joinBtn').onclick = async () => {
+    const p = readPerson('j'); if (!validPerson(p)) return;
+    busy(true);
+    try {
+      const r = await api('joinGroup', JOIN_CODE, p);
+      if (ME && CODE === r.group.code && ME.number !== r.me.number) toast('已更新資料。如果改咗職員編號，請通知負責人移除舊資料');
+      await enterGroup(r.group.code, r.me.number);
+      toast('歡迎加入 ' + r.group.station + ' · ' + r.group.team);
+    } catch (e) { toast(errMsg(e)); }
+    finally { busy(false); }
+  };
+
+  $('toCreate').onclick = () => {
+    fillPerson('c', LS.get('meal_profile', null)); fillPerson('k', null); setCantMe(true); show('create');
+  };
+  [...$('cantSeg').children].forEach(b => b.onclick = () => setCantMe(b.dataset.me === '1'));
+  $('createBtn').onclick = async () => {
+    const me = readPerson('c');
+    const d = {
+      station: $('cStation').value.trim(), team: $('cTeam').value.trim(), pin: $('cPin').value.trim(),
+      lunchCut: $('cLunch').value, dinnerCut: $('cDinner').value,
+      me, canteenIsMe: CANT_IS_ME, canteen: CANT_IS_ME ? null : readPerson('k')
+    };
+    if (!d.station) return toast('請填寫消防局');
+    if (!d.team) return toast('請填寫隊別');
+    if (!validPerson(me)) return;
+    if (!CANT_IS_ME && !validPerson(d.canteen)) return;
+    if (!/^\d{4,8}$/.test(d.pin)) return toast('管理密碼要 4 至 8 位數字');
+    busy(true);
+    try {
+      const r = await api('createGroup', d);
+      CODE = r.group.code; G = r.group; ME = r.me;
+      rememberGroup(G, ME);
+      SS.set(pinKey(), d.pin);
+      showCreated();
+    } catch (e) { toast(errMsg(e)); }
+    finally { busy(false); }
+  };
+  $('crCopy').onclick = () => copyText(inviteText()).then(() => toast('已複製邀請訊息')).catch(() => toast('複製失敗'));
+  $('crEnter').onclick = () => { busy(true); enterGroup(CODE, ME.number).catch(e => onEnterFail(e, CODE)).finally(() => busy(false)); };
+
+  $('editMe').onclick = () => showJoin(CODE);
+  $('refreshBtn').onclick = () => refresh().then(() => toast('已更新'));
+  $('cookBtn').onclick = () => { if (LAST) copyText(cookText(LAST)).then(() => toast('已複製人數，可以直接貼畀廚司')).catch(() => toast('複製失敗')); };
+  $('alType').onchange = () => {
+    const cur = $('alMsg').value.trim();
+    if (!cur || Object.values(AL_TPL).includes(cur)) $('alMsg').value = AL_TPL[$('alType').value] || '';
+  };
+  $('alSend').onclick = () => {
+    const type = $('alType').value, msg = $('alMsg').value.trim();
+    if (!confirm(`向全體成員發出警告「${type}」？`)) return;
+    doAlert('sendAlert', type, msg);
+  };
+  $('amAck').onclick = async () => {
+    const a = MODAL_ALERT; $('alertModal').classList.add('hidden');
+    if (!a || !ME) return;
+    try {
+      const h = await api('ackAlert', CODE, ME.number, a.date, a.id);
+      if (a.date === DATE) renderAlert(h.alert, h.acked, h.date);
+      toast('已確認收到警告');
+      if (TAB !== 'me') refresh();
+    } catch (e) { toast(errMsg(e)); }
+  };
+  // App 開住時每分鐘檢查一次有冇新警告
+  setInterval(async () => {
+    if (!ME || document.visibilityState !== 'visible' || $('v-main').classList.contains('hidden')) return;
+    try {
+      const h = await api('getHome', CODE, ME.number, CFG.today);
+      if (h.alert && !h.acked) showAlertModal(h.alert, CFG.today);
+      if (DATE === CFG.today) renderAlert(h.alert, h.acked, CFG.today);
+    } catch (e) {}
+  }, 60000);
+  $('copyBtn').onclick = () => { if (LAST) copyText(summaryText(LAST)).then(() => toast('已複製，可貼上 WhatsApp')).catch(() => toast('複製失敗')); };
+
+  $('pinBtn').onclick = async () => {
+    const pin = $('pin').value.trim(); if (!pin) return;
+    try { await api('checkPin', CODE, pin); SS.set(pinKey(), pin); $('pin').value = ''; toast('已解鎖'); refresh(); }
+    catch (e) { toast(errMsg(e)); }
+  };
+  $('pin').onkeydown = e => { if (e.key === 'Enter') $('pinBtn').click(); };
+  $('mCant').onchange = () => $('mManual').classList.toggle('hidden', $('mCant').value !== '__manual');
+  $('mCantBtn').onclick = async () => {
+    const v = $('mCant').value; let p;
+    if (v === '__manual') { p = readPerson('m'); if (!validPerson(p)) return; }
+    else { const r = LAST.rows.find(x => x.number === v); p = { rank: r.rank, number: r.number, name: r.name }; }
+    $('v-main').classList.add('loading');
+    try {
+      const s = await api('setCanteen', CODE, auth(), DATE, p);
+      LAST = s; renderCanteen(s.canteen); renderMgr(s);
+      toast(`${dateWord(DATE)} Canteen 負責人：${label(p)}`);
+    } catch (e) { toast(errMsg(e)); }
+    finally { $('v-main').classList.remove('loading'); }
+  };
+  $('mCopy').onclick = () => copyText(inviteText()).then(() => toast('已複製邀請訊息')).catch(() => toast('複製失敗'));
+
+  // 戶口／飲品
+  document.querySelectorAll('[data-goacc]').forEach(el => el.onclick = () => setTab('acc'));
+  [...$('tfSeg').children].forEach(b => b.onclick = () => setTfMode(b.dataset.mode));
+  ['tfWho', 'tfAmt', 'tfWhy'].forEach(id => { $(id).oninput = updTf; $(id).onchange = updTf; });
+  $('tfBtn').onclick = doTransfer;
+  [...$('tuSeg').children].forEach(b => b.onclick = () => setTuKind(b.dataset.k));
+  [...$('tuSign').children].forEach(b => b.onclick = () => setTuSign(Number(b.dataset.s)));
+  ['tuWho', 'tuAmt'].forEach(id => { $(id).oninput = updTu; $(id).onchange = updTu; });
+  $('tuBtn').onclick = doTopUp;
+  $('amCopy').onclick = () => { if (ACCS) copyText(chaseText()).then(() => toast('已複製追數名單，可以貼上 WhatsApp')).catch(() => toast('複製失敗')); };
+  $('stkBtn').onclick = saveStock;
+  $('dCopy').onclick = () => { if (DADM) copyText(drinkText()).then(() => toast('已複製今日飲品記錄')).catch(() => toast('複製失敗')); };
+  $('dAdd').onclick = () => {
+    DEDIT.push({ id: '', name: '', price: '', active: true }); DEDIT_DIRTY = true; renderDrinkEdit();
+    const l = $('dEdit').querySelectorAll('.dname'); if (l.length) l[l.length - 1].focus();
+  };
+  $('dSave').onclick = saveDrinkList;
+  $('qrPrint').onclick = printQR;
+  ['sLP', 'sDP', 'sLC', 'sDC', 'sLX', 'sDX'].forEach(id => ['input', 'change'].forEach(ev => $(id).addEventListener(ev, () => { SET_DIRTY = true; })));
+  $('sSave').onclick = saveSettingsUI;
+
+  // 由其他 App 返回時自動更新（亦處理過咗午夜）
+  document.addEventListener('visibilitychange', async () => {
+    if (document.visibilityState !== 'visible' || !ME || $('v-main').classList.contains('hidden')) return;
+    try {
+      const c = await api('getConfig');
+      if (c.today !== CFG.today) { CFG = c; DATE = c.today; buildDateSeg(); }
+      refresh();
+    } catch (e) {}
+  });
+}
+function setCantMe(v) {
+  CANT_IS_ME = v;
+  [...$('cantSeg').children].forEach(b => b.classList.toggle('on', (b.dataset.me === '1') === v));
+  $('cantBox').classList.toggle('hidden', v);
+}
+
+/* ================= 啟動 ================= */
+/* ================= 安裝成手機 App ================= */
+let INSTALL_EVT = null;
+const IS_STANDALONE = () => !!((window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone);
+const IS_IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); INSTALL_EVT = e; renderInstall(); });
+window.addEventListener('appinstalled', () => { INSTALL_EVT = null; $('installBar').classList.add('hidden'); toast('✅ 已安裝，之後喺手機主畫面撳「伙食登記」就得'); });
+function renderInstall() {
+  const bar = $('installBar');
+  const can = !IS_GAS && location.protocol === 'https:' && !IS_STANDALONE() && Date.now() - Number(LS.get('meal_inst_x', 0)) > 7 * 864e5;
+  if (!can) { bar.classList.add('hidden'); return; }
+  let tx, btn = '';
+  if (INSTALL_EVT) { tx = '<b>安裝「伙食登記」App</b><br>放喺手機主畫面，一撳就開'; btn = '<button id="instGo">📲 安裝</button>'; }
+  else if (IS_IOS) tx = '<b>📲 裝成 App：</b>用 <b>Safari</b> 打開，撳底部 <b>分享 ⬆️</b> → <b>「加入主畫面」</b>';
+  else tx = '<b>📲 裝成 App：</b>撳瀏覽器右上角 <b>⋮</b> → <b>「安裝應用程式」</b>或<b>「加到主畫面」</b>';
+  bar.innerHTML = `<img src="icons/icon-192.png" alt=""><div class="ibtx">${tx}</div>${btn}<button class="x" id="instX" aria-label="關閉">✕</button>`;
+  bar.classList.remove('hidden');
+  $('instX').onclick = () => { LS.set('meal_inst_x', Date.now()); bar.classList.add('hidden'); };
+  if ($('instGo')) $('instGo').onclick = async () => {
+    const ev = INSTALL_EVT; if (!ev) return;
+    INSTALL_EVT = null; ev.prompt();
+    try { await ev.userChoice; } catch (e) {}
+    renderInstall();
+  };
+}
+if ('serviceWorker' in navigator && !IS_GAS && location.protocol === 'https:') {
+  window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => {}); });
+}
+
+(async function start() {
+  renderInstall();
+  if (!IS_GAS && API_URL && !IS_APP) {
+    $('v-loading').innerHTML = '<div class="card">⚠️ config.js 入面嘅網址唔正確：要係 Apps Script「網頁應用程式網址」，以 <b>https://script.google.com/</b> 開頭、<b>/exec</b> 結尾。</div>';
+    return;
+  }
+  if (IS_DEMO) {
+    $('demo').classList.remove('hidden');
+    $('demo').innerHTML = '⚠️ <b>示範模式（未連接 Google）</b>：群組只存喺呢部手機，<b>同事加入唔到</b>' +
+      (STORAGE_OK ? '。' : '；而且呢個預覽視窗唔准儲存，<b>關咗頁面資料會消失</b>。') +
+      (location.protocol === 'https:' ? '<br>要全隊使用：喺 <b>config.js</b> 填上 Apps Script 網址（見《安裝說明》七）。' : '<br>要全隊使用，請按《安裝說明》放上 Google，再用 Safari／Chrome 打開嗰條網址。');
+  }
+  bindUI();
+  try { CFG = await api('getConfig'); }
+  catch (e) { $('v-loading').innerHTML = `<div class="card">載入失敗：${esc(errMsg(e))}<br><br><button class="btn" onclick="location.reload()">🔄 再試</button></div>`; return; }
+  if (IS_APP) CFG.url = location.origin + location.pathname.replace(/index\.html$/, '');   // 邀請連結／二維碼指向 App 網址
+  const p = await getParams();
+  if (p.v === 'drink') PENDING_TAB = 'drink';   // 掃描雪櫃二維碼入嚟：直接去「飲品」
+  const code = String(p.g || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  const list = savedGroups();
+  if (code) {
+    const sv = list.find(x => x.code === code);
+    const num = (sv && sv.number) || p.n;
+    if (num) {
+      try { await enterGroup(code, num); return; }
+      catch (e) { if (!isNotMember(e)) toast(errMsg(e)); }
+    }
+    return showJoin(code);
+  }
+  const sv = list.find(x => x.code === LS.get('meal_last', ''));
+  if (sv) {
+    try { await enterGroup(sv.code, sv.number); return; }
+    catch (e) { if (isNotMember(e)) forgetGroup(sv.code); }
+  }
+  showWelcome();
+})();
+</script>
+</body>
+</html>
