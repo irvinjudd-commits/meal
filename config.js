@@ -3,4 +3,4 @@
  *    （以 https://script.google.com/ 開頭、/exec 結尾）。
  *    留空 = 示範模式（資料只存喺嗰部手機，同事加入唔到）。
  */
-window.MEAL_API_URL = '';
+window.MEAL_API_URL = 'https://script.google.com/macros/s/AKfycby8C2kvWT4GymzG8vI9uDcJdrhnGwB6-nytT8xyK2fnDKRwGknqLLkrMnQVtkuWrqEe/exec';
